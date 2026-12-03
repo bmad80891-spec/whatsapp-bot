@@ -1,5 +1,5 @@
 function toProviderTimestamp(timestamp) {
-  if (typeof timestamp !== "string" || !/^\\d{1,12}$/.test(timestamp)) return null;
+  if (typeof timestamp !== "string" || !/^\d{1,12}$/.test(timestamp)) return null;
   const milliseconds = Number(timestamp) * 1000;
   if (!Number.isSafeInteger(milliseconds)) return null;
   const date = new Date(milliseconds);
