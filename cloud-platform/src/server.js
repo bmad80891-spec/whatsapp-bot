@@ -79,9 +79,9 @@ function safeEqual(left, right) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function isValidMetaSignature(rawBody, header) {
-  if (!appSecret || !header || !/^sha256=[a-f0-9]{64}$/i.test(header)) return false;
-  const expected = "sha256=" + crypto.createHmac("sha256", appSecret).update(rawBody).digest("hex");
+function isValidMetaSignature(rawBody, header, secret = appSecret) {
+  if (!secret || !header || !/^sha256=[a-f0-9]{64}$/i.test(header)) return false;
+  const expected = "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
   return safeEqual(header.toLowerCase(), expected.toLowerCase());
 }
 
