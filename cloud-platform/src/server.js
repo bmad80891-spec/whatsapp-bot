@@ -1,6 +1,7 @@
 require("dotenv").config();
 
 const crypto = require("node:crypto");
+const path = require("node:path");
 const express = require("express");
 const helmet = require("helmet");
 const { createClient } = require("@supabase/supabase-js");
@@ -22,7 +23,20 @@ const supabase = supabaseUrl && supabaseServiceRoleKey
   : null;
 
 app.disable("x-powered-by");
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "https://cdn.jsdelivr.net"],
+      styleSrc: ["'self'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+      connectSrc: ["'self'", "https://*.supabase.co", "https://*.supabase.in", "wss://*.supabase.co"],
+      imgSrc: ["'self'", "data:"],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+    },
+  },
+}));
 
 app.get("/health", (_req, res) => {
   res.status(200).json({
@@ -91,6 +105,7 @@ app.post(
 );
 
 app.use(express.json({ limit: "32kb" }));
+app.use(express.static(path.join(__dirname, "../public"), { index: "index.html", etag: true, maxAge: "5m" }));
 
 // The browser receives only the public Supabase URL and anon key.
 app.get("/api/config", (_req, res) => {
