@@ -1,8 +1,6 @@
 -- Supabase-specific migration. Apply after 0001_platform_schema.sql.
 -- Connect platform profiles to Supabase Auth identities.
 ALTER TABLE platform_users
-  DROP CONSTRAINT platform_users_pkey,
-  ADD CONSTRAINT platform_users_pkey PRIMARY KEY (id),
   ADD CONSTRAINT platform_users_auth_fk FOREIGN KEY (id)
     REFERENCES auth.users(id) ON DELETE CASCADE;
 
