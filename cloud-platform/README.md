@@ -29,14 +29,15 @@ A standalone product, separate from SERA AI and TAJER. It is being built as a ho
 - Private outbound queue and atomic claim function with bounded leases.
 - Policy-aware outbound worker that checks opt-out, active bot/connection state, and the 24-hour customer-service window before sending.
 - AWS KMS token adapter for encryption and decryption, plus a standalone outbound worker runner.
-- Unit tests cover bot rules, inbox processing, outbound policy gates, uncertain delivery handling, and KMS bytea/key-version behavior.
+- Authenticated dashboard API for profile provisioning, listing/creating/updating/pausing bots, and creating/updating/deleting keyword, FAQ, fallback, welcome, and handoff rules. It uses the caller's Supabase JWT and RLS rather than the service-role key.
+- Unit tests cover bot rules, inbox processing, outbound policy gates, uncertain delivery handling, KMS bytea/key-version behavior, and dashboard input validation.
 
 ## Not yet production-ready
 
 - Migrations are not applied to a live Supabase database.
 - No AWS KMS key, IAM role, Meta app credentials, WhatsApp Business number, or verified webhook is configured.
 - The outbound worker has not been run against live Meta credentials; no WhatsApp messages have been sent by this project.
-- Customer authentication/dashboard, visual bot editor, Meta embedded signup, billing, hosting, monitoring, and quotas remain to be implemented.
+- A visual web dashboard, customer sign-up UI, Meta embedded signup/number connection flow, billing, hosting, monitoring, and quotas remain to be implemented.
 - CI tests do not prove connectivity to Meta, AWS KMS, or a live Supabase project.
 
 ## Database migration order
@@ -60,6 +61,8 @@ Inbox and outbound queue tables are server-only. Their claim functions lease bou
 4. Run `npm install`, `npm run check`, and `npm test`.
 5. Run `npm start` for the webhook service, `npm run start:worker` for inbox processing, and `npm run start:outbound-worker` for the KMS-backed sender.
 6. Configure a verified HTTPS webhook endpoint in Meta only after the app secret and verification token are securely configured.
+
+Dashboard API endpoints are mounted under `/api`. Send the Supabase user access token as `Authorization: Bearer <access-token>`. Available endpoints: `GET /api/me`, `GET/POST /api/bots`, `PATCH /api/bots/:botId`, `POST /api/bots/:botId/pause`, `GET/POST /api/bots/:botId/rules`, and `PATCH/DELETE /api/rules/:ruleId`. The API requires a verified Supabase email and a configured `SUPABASE_ANON_KEY`; row-level security determines which records the user can access.
 
 Required outbound worker settings include `AWS_REGION`, `META_TOKEN_KMS_KEY_ID`, `META_TOKEN_KMS_KEY_VERSION`, and `META_GRAPH_API_VERSION`. The connection-onboarding flow must call `encryptAccessToken` and store both returned fields before a connection can send.
 
