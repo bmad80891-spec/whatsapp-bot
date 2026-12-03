@@ -33,3 +33,38 @@ test("worker claims rows and safely ignores messages for inactive or unknown bot
 test("worker rejects missing database client", async () => {
   await assert.rejects(() => runInboxBatch(null), /configured database client/);
 });
+
+test("STOP is persisted even when the bot is paused", async () => {
+  const writes = [];
+  const supabase = {
+    from(table) {
+      if (table === "whatsapp_connections") return {
+        select() { return this; }, eq() { return this; },
+        async maybeSingle() {
+          return { data: { bot_id: "bot-1", bots: { id: "bot-1", status: "paused" } }, error: null };
+        }
+      };
+      if (table === "bot_rules") return {
+        select() { return this; }, eq() { return this; }, order() {
+          return Promise.resolve({ data: [], error: null });
+        }
+      };
+      if (table === "contact_consents") return {
+        async upsert(row) { writes.push({ table, row }); return { error: null }; }
+      };
+      if (table === "webhook_inbox") return {
+        update(row) { writes.push({ table, row }); return this; },
+        async eq() { return { error: null }; }
+      };
+      throw new Error("Unexpected table " + table);
+    }
+  };
+  const { processClaimedMessage } = require("../src/inbox-worker");
+  const result = await processClaimedMessage(supabase, {
+    id: "inbox-stop", phone_number_id: "phone-1", sender_wa_id: "user-1",
+    provider_message_id: "wamid-stop", message_text: "STOP", attempt_count: 1
+  });
+  assert.equal(result.status, "processed");
+  assert.equal(writes[0].row.consent_status, "opted_out");
+  assert.equal(writes.some((write) => write.table === "outbound_jobs"), false);
+});
