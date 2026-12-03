@@ -2,7 +2,8 @@ require("dotenv").config();
 
 const crypto = require("node:crypto");
 const express = require("express");
-const helmet = require("helmet");\nconst { extractIncomingMessages } = require("./webhook-parser");
+const helmet = require("helmet");
+const { extractIncomingMessages } = require("./webhook-parser");
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -55,12 +56,13 @@ app.post(
       return res.sendStatus(400);
     }
 
-    // Acknowledge quickly. Production processing must enqueue this event,
-    // resolve the owning tenant by phone_number_id, then apply that bot's rules.
-    // Do not send unsolicited messages or reply to statuses/unknown event types.
+    // Acknowledge quickly. Durable queueing and tenant dispatch are a later stage.
+    // Never log message contents, sender identifiers, or access tokens.
+    const incomingMessages = extractIncomingMessages(event);
     console.log("Verified WhatsApp webhook received", {
       object: event.object,
       entries: Array.isArray(event.entry) ? event.entry.length : 0,
+      incomingMessages: incomingMessages.length,
     });
 
     return res.sendStatus(200);
