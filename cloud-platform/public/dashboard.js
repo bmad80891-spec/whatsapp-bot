@@ -1,0 +1,69 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let client, token, currentBot = null, language = "ar";
+  const words = {
+    ar:{logout:"تسجيل الخروج",eyebrow:"منصة بناء بوتات واتساب",headline:"أنشئ بوتك. اضبطه. وأدره من مكان واحد.",subhead:"لوحة تحكم بسيطة لإعداد الردود وإدارة البوتات المتصلة رسمياً بواتساب للأعمال.",welcome:"مرحباً بك",loginTitle:"الدخول إلى مساحة العمل",email:"البريد الإلكتروني",sendLink:"أرسل رابط الدخول",magicNote:"سنرسل رابط دخول آمن إلى بريدك الإلكتروني.",workspace:"مساحة العمل",yourBots:"بوتاتك",newBot:"+ بوت جديد",configure:"إعدادات البوت",close:"إغلاق",ruleType:"نوع الرد",trigger:"الكلمة أو السؤال (اختياري)",reply:"نص الرد",saveRule:"حفظ الرد",footer:"خدمة مستقلة · الربط الرسمي عبر Meta WhatsApp Cloud API",empty:"لا توجد بوتات بعد. أنشئ أول بوت للبدء.",draft:"مسودة",paused:"متوقف",active:"نشط",edit:"إدارة الردود",pause:"إيقاف",namePrompt:"اسم البوت؟",descPrompt:"وصف مختصر (اختياري):",saved:"تم حفظ الرد.",deleted:"تم حذف الرد.",error:"تعذر إكمال الطلب. تحقق من الإعدادات وحاول مجدداً.",sent:"تحقق من بريدك لفتح رابط الدخول.",loginFirst:"أدخل بريدك الإلكتروني.",noRules:"لا توجد ردود مضافة بعد."},
+    en:{logout:"Sign out",eyebrow:"WHATSAPP BOT BUILDER",headline:"Create your bot. Configure it. Run it from one place.",subhead:"A simple workspace to configure replies and manage bots connected through the official WhatsApp Business platform.",welcome:"WELCOME",loginTitle:"Sign in to your workspace",email:"Email address",sendLink:"Send sign-in link",magicNote:"We’ll email you a secure sign-in link.",workspace:"WORKSPACE",yourBots:"Your bots",newBot:"+ New bot",configure:"BOT SETTINGS",close:"Close",ruleType:"Reply type",trigger:"Keyword or question (optional)",reply:"Reply text",saveRule:"Save reply",footer:"Independent service · Official Meta WhatsApp Cloud API",empty:"No bots yet. Create your first bot to begin.",draft:"Draft",paused:"Paused",active:"Active",edit:"Manage replies",pause:"Pause",namePrompt:"Bot name?",descPrompt:"Short description (optional):",saved:"Reply saved.",deleted:"Reply deleted.",error:"Request failed. Check setup and try again.",sent:"Check your email for the sign-in link.",loginFirst:"Enter your email address.",noRules:"No replies added yet."}
+  };
+  const t = (key) => words[language][key] || key;
+  function setLanguage(next) { language = next; document.documentElement.lang = next; document.documentElement.dir = next === "ar" ? "rtl" : "ltr"; document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n)); $("langBtn").textContent = next === "ar" ? "English" : "العربية"; if (client) loadBots(); }
+  async function api(path, options={}) {
+    const response = await fetch("/api"+path,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,...(options.body?{"Content-Type":"application/json"}:{})}});
+    if (response.status === 204) return null;
+    const data = await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(data.error || "request_failed");
+    return data;
+  }
+  function showSignedIn(on) { $("authPanel").classList.toggle("hidden",on); $("appPanel").classList.toggle("hidden",!on); $("logoutBtn").classList.toggle("hidden",!on); }
+  async function init() {
+    try {
+      const config = await fetch("/api/config").then(r=>r.json());
+      if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase) throw new Error("dashboard_not_configured");
+      client = window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey);
+      const {data:{session}} = await client.auth.getSession();
+      if (session) { token=session.access_token; showSignedIn(true); await loadBots(); }
+      client.auth.onAuthStateChange(async (_event,sessionNow) => { token=sessionNow?.access_token||null; showSignedIn(Boolean(token)); if(token) await loadBots(); });
+    } catch { $("authMessage").textContent=t("error"); }
+  }
+  $("loginForm").addEventListener("submit",async e=>{
+    e.preventDefault(); const email=$("email").value.trim(); if(!email){$("authMessage").textContent=t("loginFirst");return;}
+    const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+"/dashboard"}});
+    $("authMessage").textContent=error?t("error"):t("sent");
+  });
+  $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();token=null;showSignedIn(false);});
+  $("langBtn").addEventListener("click",()=>setLanguage(language==="ar"?"en":"ar"));
+  $("newBotBtn").addEventListener("click",async()=>{
+    const name=prompt(t("namePrompt")); if(!name||name.trim().length<2)return;
+    const description=prompt(t("descPrompt"))||"";
+    try{await api("/bots",{method:"POST",body:JSON.stringify({name,description})});await loadBots();}catch{$("botsList").innerHTML='<p class="notice">'+t("error")+'</p>';}
+  });
+  async function loadBots(){
+    if(!token)return;
+    try{
+      const {bots}=await api("/bots");
+      $("botsList").innerHTML="";
+      if(!bots.length){$("botsList").innerHTML='<div class="empty">'+t("empty")+'</div>';return;}
+      for(const bot of bots){
+        const card=document.createElement("article");card.className="bot-card";
+        const title=document.createElement("h3");title.textContent=bot.name;
+        const desc=document.createElement("p");desc.className="muted";desc.textContent=bot.description||"";
+        const status=document.createElement("span");status.className="status";status.textContent=t(bot.status)||bot.status;
+        const actions=document.createElement("div");actions.className="bot-actions";
+        const edit=document.createElement("button");edit.className="primary";edit.textContent=t("edit");edit.addEventListener("click",()=>openBot(bot));
+        const pause=document.createElement("button");pause.className="ghost";pause.textContent=t("pause");pause.disabled=bot.status==="paused";pause.addEventListener("click",async()=>{try{await api("/bots/"+encodeURIComponent(bot.id)+"/pause",{method:"POST"});await loadBots();}catch{alert(t("error"));}});
+        actions.append(edit,pause);card.append(title,desc,status,actions);$("botsList").append(card);
+      }
+    }catch{$("botsList").innerHTML='<div class="empty">'+t("error")+'</div>';}
+  }
+  async function openBot(bot){currentBot=bot;$("editorTitle").textContent=bot.name;$("editor").classList.remove("hidden");await loadRules();$("editor").scrollIntoView({behavior:"smooth",block:"start"});}
+  async function loadRules(){
+    if(!currentBot)return;
+    try{const {rules}=await api("/bots/"+encodeURIComponent(currentBot.id)+"/rules");$("rulesList").innerHTML="";
+      if(!rules.length){$("rulesList").textContent=t("noRules");return;}
+      for(const rule of rules){const item=document.createElement("div");item.className="rule-item";const title=document.createElement("strong");title.textContent=rule.rule_type+" · "+(rule.trigger_text||"—");const body=document.createElement("p");body.textContent=rule.response_text;const del=document.createElement("button");del.className="ghost";del.textContent=t("delete")||"Delete";del.addEventListener("click",async()=>{try{await api("/rules/"+encodeURIComponent(rule.id),{method:"DELETE"});await loadRules();}catch{alert(t("error"));}});item.append(title,body,del);$("rulesList").append(item);}
+    }catch{$("rulesList").textContent=t("error");}
+  }
+  $("ruleForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentBot)return;try{await api("/bots/"+encodeURIComponent(currentBot.id)+"/rules",{method:"POST",body:JSON.stringify({rule_type:$("ruleType").value,trigger_text:$("trigger").value,response_text:$("reply").value,priority:100,enabled:true})});$("trigger").value="";$("reply").value="";await loadRules();}catch{alert(t("error"));}});
+  $("closeEditor").addEventListener("click",()=>{$("editor").classList.add("hidden");currentBot=null;});
+  setLanguage("ar"); init();
+})();
