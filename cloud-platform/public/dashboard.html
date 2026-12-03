@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17152b"><title>SHADOW BOT · Bot Studio</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="/dashboard.js"></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/dashboard"><span class="brand-mark">S</span><span>SHADOW <b>STUDIO</b></span></a><div class="top-actions"><button id="langBtn" class="ghost">English</button><button id="logoutBtn" class="ghost hidden" data-i18n="logout">تسجيل الخروج</button></div></header>
+<main class="shell">
+<section class="hero"><div><p class="eyebrow" data-i18n="eyebrow">منصة بناء بوتات واتساب</p><h1 data-i18n="headline">أنشئ بوتك. اضبطه. وأدره من مكان واحد.</h1><p class="muted" data-i18n="subhead">لوحة تحكم بسيطة لإعداد الردود وإدارة البوتات المتصلة رسمياً بواتساب للأعمال.</p></div><div class="hero-orb">✦</div></section>
+<section id="authPanel" class="panel auth-panel"><div class="panel-heading"><div><p class="eyebrow" data-i18n="welcome">مرحباً بك</p><h2 data-i18n="loginTitle">الدخول إلى مساحة العمل</h2></div></div><form id="loginForm"><label for="email" data-i18n="email">البريد الإلكتروني</label><input id="email" type="email" required autocomplete="email" placeholder="name@example.com"><button class="primary" type="submit" data-i18n="sendLink">أرسل رابط الدخول</button></form><p id="authMessage" class="notice" aria-live="polite"></p><p class="fine" data-i18n="magicNote">سنرسل رابط دخول آمن إلى بريدك الإلكتروني.</p></section>
+<section id="appPanel" class="hidden">
+<div class="section-head"><div><p class="eyebrow" data-i18n="workspace">مساحة العمل</p><h2 data-i18n="yourBots">بوتاتك</h2></div><button id="newBotBtn" class="primary" data-i18n="newBot">+ بوت جديد</button></div>
+<div id="botsList" class="bot-grid"></div>
+<section id="editor" class="panel hidden"><div class="section-head"><div><p class="eyebrow" data-i18n="configure">إعدادات البوت</p><h2 id="editorTitle">—</h2></div><button id="closeEditor" class="ghost" data-i18n="close">إغلاق</button></div>
+<form id="ruleForm" class="rule-form"><div class="field"><label for="ruleType" data-i18n="ruleType">نوع الرد</label><select id="ruleType"><option value="welcome">Welcome / ترحيب</option><option value="keyword">Keyword / كلمة مفتاحية</option><option value="faq">FAQ / سؤال شائع</option><option value="fallback">Fallback / رد افتراضي</option><option value="handoff">Handoff / تحويل لموظف</option></select></div><div class="field"><label for="trigger" data-i18n="trigger">الكلمة أو السؤال (اختياري)</label><input id="trigger" maxlength="1200"></div><div class="field full"><label for="reply" data-i18n="reply">نص الرد</label><textarea id="reply" rows="4" maxlength="4096" required></textarea></div><button class="primary" type="submit" data-i18n="saveRule">حفظ الرد</button></form><div id="rulesList" class="rules-list"></div></section>
+</section>
+<footer><span>SHADOW STUDIO</span><span data-i18n="footer">خدمة مستقلة · الربط الرسمي عبر Meta WhatsApp Cloud API</span></footer>
+</main>
+</body></html>
