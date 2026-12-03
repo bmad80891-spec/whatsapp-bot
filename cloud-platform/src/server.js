@@ -44,6 +44,7 @@ app.get("/health", (_req, res) => {
     service: "cloud-whatsapp-bot-platform",
     integration: "meta-whatsapp-cloud-api",
     databaseConfigured: Boolean(supabase),
+    metaWebhookConfigured: Boolean(verifyToken && verifyToken.length >= 32 && appSecret),
   });
 });
 
@@ -159,13 +160,8 @@ function isValidMetaSignature(rawBody, header, secret = appSecret) {
 }
 
 if (require.main === module) {
-  if (!verifyToken || verifyToken.length < 32) {
-    console.error("META_VERIFY_TOKEN must be configured with at least 32 characters.");
-    process.exit(1);
-  }
-  if (!appSecret) {
-    console.error("META_APP_SECRET must be configured before accepting webhooks.");
-    process.exit(1);
+  if (!verifyToken || verifyToken.length < 32 || !appSecret) {
+    console.warn("Meta webhooks are disabled until META_VERIFY_TOKEN (32+ chars) and META_APP_SECRET are configured.");
   }
   app.listen(port, "0.0.0.0", () => {
     console.log(`Cloud WhatsApp Bot Platform listening on port ${port}`);
