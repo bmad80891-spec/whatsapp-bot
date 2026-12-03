@@ -9,6 +9,7 @@ function validateSignupPayload(body) {
   const botId = input.botId;
   const wabaId = input.wabaId;
   const phoneNumberId = input.phoneNumberId;
+  const pin = input.pin;
   if (typeof code !== "string" || code.length < 20 || code.length > 4096) return { error: "invalid_authorization_code" };
   if (typeof botId !== "string" || !/^[0-9a-f-]{36}$/i.test(botId)) return { error: "invalid_bot_id" };
   if (typeof wabaId !== "string" || !/^\d{5,32}$/.test(wabaId)) return { error: "invalid_waba_id" };
@@ -101,7 +102,7 @@ function createMetaOnboardingRouter({
       return res.status(503).json({ error: "meta_onboarding_not_configured" });
     }
 
-    const { code, botId, wabaId, phoneNumberId } = validated.value;
+    const { code, botId, wabaId, phoneNumberId, pin } = validated.value;
     try {
       const { data: bot, error: botError } = await serverDb.from("bots")
         .select("id,owner_user_id").eq("id", botId).eq("owner_user_id", req.user.id).maybeSingle();
@@ -125,6 +126,13 @@ function createMetaOnboardingRouter({
       if (String(waba.id) !== wabaId || String(phone.id) !== phoneNumberId) {
         return res.status(422).json({ error: "meta_asset_verification_failed" });
       }
+
+      // Register the number and enable WhatsApp two-step verification. The PIN is never stored.
+      await graphRequest({
+        version: graphApiVersion, path: phoneNumberId + "/register",
+        accessToken, fetchImpl, method: "POST",
+        body: { messaging_product: "whatsapp", pin },
+      });
 
       // Subscribe this app to the shared WABA so inbound message webhooks can arrive.
       await graphRequest({
