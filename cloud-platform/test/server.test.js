@@ -48,7 +48,7 @@ test("dashboard route serves the dashboard document", async () => {
     const address = server.address();
     const response = await fetch(`http://127.0.0.1:${address.port}/dashboard`);
     assert.equal(response.status, 200);
-    assert.match(response.headers.get("content-type") || "", /text\\/html/);
+    assert.match(response.headers.get("content-type") || "", /text\/html/);
     assert.match(await response.text(), /SHADOW BOT/i);
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
