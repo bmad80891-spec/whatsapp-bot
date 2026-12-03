@@ -1,0 +1,19 @@
+{
+  "name": "cloud-whatsapp-bot-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hosted multi-tenant WhatsApp bot builder using the official WhatsApp Cloud API",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "check": "node --check src/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0"
+  }
+}
