@@ -14,7 +14,8 @@ function validateSignupPayload(body) {
   if (typeof botId !== "string" || !/^[0-9a-f-]{36}$/i.test(botId)) return { error: "invalid_bot_id" };
   if (typeof wabaId !== "string" || !/^\d{5,32}$/.test(wabaId)) return { error: "invalid_waba_id" };
   if (typeof phoneNumberId !== "string" || !/^\d{5,32}$/.test(phoneNumberId)) return { error: "invalid_phone_number_id" };
-  return { value: { code, botId, wabaId, phoneNumberId } };
+  if (typeof pin !== "string" || !/^\d{6}$/.test(pin)) return { error: "invalid_registration_pin" };
+  return { value: { code, botId, wabaId, phoneNumberId, pin } };
 }
 
 async function graphRequest({ version, path, accessToken, fetchImpl, method = "GET", body }) {
