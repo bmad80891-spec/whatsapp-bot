@@ -6,12 +6,14 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "check": "node --check src/server.js && node --check src/dashboard-api.js && node --check src/webhook-parser.js && node --check src/inbox-store.js && node --check src/inbox-worker.js && node --check src/outbound-worker.js && node --check src/worker-runner.js && node --check src/outbound-runner.js && node --check src/kms-token-resolver.js",
+    "check": "node --check src/server.js && node --check src/dashboard-api.js && node --check src/webhook-parser.js && node --check src/inbox-store.js && node --check src/inbox-worker.js && node --check src/outbound-worker.js && node --check src/worker-runner.js && node --check src/outbound-runner.js && node --check src/kms-token-resolver.js && node --check public/app.js",
     "test": "node --test",
     "start:worker": "node src/worker-runner.js",
     "start:outbound-worker": "node src/outbound-runner.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@aws-sdk/client-kms": "^3.850.0",
     "@supabase/supabase-js": "^2.57.4",
