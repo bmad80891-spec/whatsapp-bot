@@ -79,7 +79,8 @@
     try {
       const config = await fetch("/api/config").then(r=>r.json());
       if (!config.supabaseUrl || !config.supabaseAnonKey || !window.supabase) throw new Error("dashboard_not_configured");
-      client = window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey);\n      loadMetaSdk(config).catch(() => {});
+      client = window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey);
+      loadMetaSdk(config).catch(() => {});
       const {data:{session}} = await client.auth.getSession();
       if (session) { token=session.access_token; showSignedIn(true); await loadBots(); }
       client.auth.onAuthStateChange(async (_event,sessionNow) => { token=sessionNow?.access_token||null; showSignedIn(Boolean(token)); if(token) await loadBots(); });
@@ -112,7 +113,8 @@
         const actions=document.createElement("div");actions.className="bot-actions";
         const edit=document.createElement("button");edit.className="primary";edit.textContent=t("edit");edit.addEventListener("click",()=>openBot(bot));
         const pause=document.createElement("button");pause.className="ghost";pause.textContent=t("pause");pause.disabled=bot.status==="paused";pause.addEventListener("click",async()=>{try{await api("/bots/"+encodeURIComponent(bot.id)+"/pause",{method:"POST"});await loadBots();}catch{alert(t("error"));}});
-        const connect=document.createElement("button");connect.className="ghost";connect.textContent=t("connectWhatsApp");connect.disabled=!(metaConfig && metaConfig.metaConfigId && metaConfig.metaAppId && metaConfig.graphApiVersion);connect.addEventListener("click",()=>launchMetaSignup(bot.id));\n        actions.append(edit,pause,connect);card.append(title,desc,status,actions);$("botsList").append(card);
+        const connect=document.createElement("button");connect.className="ghost";connect.textContent=t("connectWhatsApp");connect.disabled=!(metaConfig && metaConfig.metaConfigId && metaConfig.metaAppId && metaConfig.graphApiVersion);connect.addEventListener("click",()=>launchMetaSignup(bot.id));
+        actions.append(edit,pause,connect);card.append(title,desc,status,actions);$("botsList").append(card);
       }
     }catch{$("botsList").innerHTML='<div class="empty">'+t("error")+'</div>';}
   }
