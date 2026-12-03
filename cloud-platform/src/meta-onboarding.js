@@ -6,7 +6,7 @@ const GRAPH_API_BASE = "https://graph.facebook.com";
 function validateRegistrationPayload(body) {
   const input = body && typeof body === "object" && !Array.isArray(body) ? body : {};
   if (typeof input.botId !== "string" || !/^[0-9a-f-]{36}$/i.test(input.botId)) return { error: "invalid_bot_id" };
-  if (typeof input.pin !== "string" || !/^\\d{6}$/.test(input.pin)) return { error: "invalid_registration_pin" };
+  if (typeof input.pin !== "string" || !/^\d{6}$/.test(input.pin)) return { error: "invalid_registration_pin" };
   return { value: { botId: input.botId, pin: input.pin } };
 }
 
