@@ -31,7 +31,8 @@ A standalone product, separate from SERA AI and TAJER. It is being built as a ho
 - AWS KMS token adapter for encryption and decryption, plus a standalone outbound worker runner.
 - Mobile-friendly bilingual Arabic/English dashboard at `/dashboard`, with email magic-link sign-in, bot creation/listing/pausing, and reply-rule management.
 - Authenticated dashboard API for profile provisioning, listing/creating/updating/pausing bots, and creating/updating/deleting keyword, FAQ, fallback, welcome, and handoff rules. It uses the caller's Supabase JWT and RLS rather than the service-role key.
-- Public dashboard config endpoint exposes only the Supabase URL and anon/publishable key; a basic per-IP API rate limiter is included.\n- Helmet content security policy and a lightweight per-process API rate limit (120 requests/minute/IP); use a shared limiter store before scaling to multiple server instances.
+- Public dashboard config endpoint exposes only the Supabase URL and anon/publishable key; a basic per-IP API rate limiter is included.
+- Helmet content security policy and a lightweight per-process API rate limit (120 requests/minute/IP); use a shared limiter store before scaling to multiple server instances.
 - Unit tests cover bot rules, inbox processing, outbound policy gates, uncertain delivery handling, KMS bytea/key-version behavior, and dashboard input validation.
 
 ## Not yet production-ready
