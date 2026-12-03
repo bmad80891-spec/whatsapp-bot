@@ -42,4 +42,47 @@ function consentCommand(messageText) {
   return null;
 }
 
-module.exports = { normalizeText, matchBotRule, consentCommand };
+// Build a deterministic processing plan. Persistence and outbound delivery
+// are intentionally delegated to authenticated server-side adapters.
+function buildMessagePlan(message, rules = []) {
+  if (!message || typeof message.text !== "string" || !message.text.trim()) {
+    return { action: "ignore", reason: "unsupported_or_empty_message" };
+  }
+
+  const consent = consentCommand(message.text);
+  if (consent === "opted_out") {
+    return {
+      action: "record_consent",
+      consentStatus: "opted_out",
+      senderWaId: message.senderWaId,
+      phoneNumberId: message.phoneNumberId,
+      providerMessageId: message.providerMessageId,
+      replyText: null,
+    };
+  }
+
+  if (consent === "opted_in") {
+    return {
+      action: "record_consent",
+      consentStatus: "opted_in",
+      senderWaId: message.senderWaId,
+      phoneNumberId: message.phoneNumberId,
+      providerMessageId: message.providerMessageId,
+      replyText: "You are subscribed to messages from this business.",
+    };
+  }
+
+  const rule = matchBotRule(message.text, rules);
+  if (!rule) return { action: "ignore", reason: "no_matching_rule" };
+
+  return {
+    action: rule.rule_type === "handoff" ? "human_handoff" : "reply",
+    senderWaId: message.senderWaId,
+    phoneNumberId: message.phoneNumberId,
+    providerMessageId: message.providerMessageId,
+    replyText: rule.response_text,
+    matchedRuleType: rule.rule_type,
+  };
+}
+
+module.exports = { normalizeText, matchBotRule, consentCommand, buildMessagePlan };
