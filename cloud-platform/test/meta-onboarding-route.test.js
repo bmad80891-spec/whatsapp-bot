@@ -65,7 +65,11 @@ test("Meta onboarding verifies ownership, confirms assets, subscribes the app, a
     if (parsed.pathname.endsWith("/" + signup.wabaId)) {
       return { ok: true, async json() { return { id: signup.wabaId, name: "Demo Business" }; } };
     }
-    if (parsed.pathname.endsWith("/" + signup.phoneNumberId + "/register")) {\n      assert.deepEqual(JSON.parse(options.body), { messaging_product: "whatsapp", pin: signup.pin });\n      return { ok: true, async json() { return { success: true }; } };\n    }\n    if (parsed.pathname.endsWith("/" + signup.phoneNumberId)) {
+    if (parsed.pathname.endsWith("/" + signup.phoneNumberId + "/register")) {
+      assert.deepEqual(JSON.parse(options.body), { messaging_product: "whatsapp", pin: signup.pin });
+      return { ok: true, async json() { return { success: true }; } };
+    }
+    if (parsed.pathname.endsWith("/" + signup.phoneNumberId)) {
       return { ok: true, async json() { return { id: signup.phoneNumberId, display_phone_number: "+10000000000", verified_name: "Demo Business" }; } };
     }
     if (parsed.pathname.endsWith("/" + signup.wabaId + "/subscribed_apps")) {
