@@ -17,6 +17,10 @@ test("worker claims rows and safely ignores messages for inactive or unknown bot
       return { data: [{ id: "inbox-1", phone_number_id: "phone-1", attempt_count: 1 }], error: null };
     },
     from(table) {
+      if (table === "webhook_inbox") return {
+        update(values) { updates.push(values); return this; },
+        async eq() { return { error: null }; }
+      };
       assert.equal(table, "whatsapp_connections");
       return {
         select() { return this; },
@@ -28,6 +32,7 @@ test("worker claims rows and safely ignores messages for inactive or unknown bot
   const result = await runInboxBatch(supabase, 5);
   assert.equal(result.claimed, 1);
   assert.deepEqual(result.results, [{ status: "ignored", reason: "no_active_bot_connection" }]);
+  assert.equal(updates[0].status, "processed");
 });
 
 test("worker rejects missing database client", async () => {
