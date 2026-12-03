@@ -1,6 +1,15 @@
 const express = require("express");
 const { createClient } = require("@supabase/supabase-js");
 const RULE_TYPES = new Set(["welcome", "keyword", "faq", "fallback", "handoff"]);
+function isValidTimezone(value) {
+  if (typeof value !== "string" || value.length < 1 || value.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
 function validateBotPayload(body, partial = false) {
   const input = body && typeof body === "object" && !Array.isArray(body) ? body : {};
   const output = {};
@@ -13,7 +22,7 @@ function validateBotPayload(body, partial = false) {
     output.description = (input.description || "").trim();
   }
   if (!partial || Object.hasOwn(input, "timezone")) {
-    if (input.timezone !== undefined && (typeof input.timezone !== "string" || input.timezone.length > 64)) return { error: "invalid_timezone" };
+    if (input.timezone !== undefined && !isValidTimezone(input.timezone)) return { error: "invalid_timezone" };
     output.timezone = input.timezone || "UTC";
   }
   if (!Object.keys(output).length) return { error: "no_valid_fields" };
@@ -125,4 +134,4 @@ function createDashboardRouter({ supabaseUrl, supabaseAnonKey, createClientImpl 
   });
   return router;
 }
-module.exports = { RULE_TYPES, validateBotPayload, validateRulePayload, createDashboardRouter };
+module.exports = { RULE_TYPES, isValidTimezone, validateBotPayload, validateRulePayload, createDashboardRouter };
