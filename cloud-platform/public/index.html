@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171329">
+  <meta name="description" content="لوحة SHADOW BOT لإنشاء وإدارة بوتات واتساب للأعمال">
+  <title>SHADOW BOT — لوحة التحكم</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="brand"><span class="brand-mark">S</span><div><strong>SHADOW BOT</strong><small>منصة إدارة بوتات واتساب</small></div></div><button id="logout" class="button ghost hidden">تسجيل الخروج</button></header>
+  <main class="shell">
+    <section id="loading" class="panel center"><span class="spinner"></span><p>جارٍ تجهيز لوحة التحكم…</p></section>
+    <section id="auth" class="panel auth hidden">
+      <span class="eyebrow">ابدأ الآن</span><h1>مرحباً بك</h1><p class="muted">أدخل بريدك الإلكتروني وسنرسل لك رابط دخول آمن.</p>
+      <form id="login-form"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" required placeholder="name@example.com"><button class="button primary full" type="submit">إرسال رابط الدخول</button></form>
+      <p id="auth-message" class="notice" role="status"></p>
+    </section>
+    <section id="dashboard" class="hidden">
+      <div class="welcome"><div><span class="eyebrow">مساحة العمل</span><h1>لوحة التحكم</h1><p id="profile-name" class="muted">إدارة بوتاتك من مكان واحد.</p></div><div class="status-pill"><i></i> الحساب متصل</div></div>
+      <div class="layout">
+        <aside class="panel bots-panel"><div class="section-heading"><div><h2>بوتاتي</h2><p class="muted">أنشئ بوتاً جديداً أو اختر واحداً</p></div><span id="bot-count" class="count">0</span></div>
+          <form id="bot-form" class="create-form"><label for="bot-name">اسم البوت</label><input id="bot-name" required minlength="2" maxlength="80" placeholder="مثلاً: بوت المتجر"><label for="bot-description">وصف مختصر</label><textarea id="bot-description" rows="2" maxlength="500" placeholder="ماذا يفعل هذا البوت؟"></textarea><button class="button primary full" type="submit">＋ إنشاء بوت</button></form>
+          <div id="bot-list" class="bot-list"></div>
+        </aside>
+        <section class="panel workspace"><div id="empty-state" class="empty"><div class="empty-icon">✦</div><h2>ابدأ بإنشاء بوتك</h2><p class="muted">اختر بوتاً من القائمة أو أنشئ واحداً لتظهر إعداداته هنا.</p></div>
+          <div id="bot-workspace" class="hidden"><div class="bot-header"><div><span class="eyebrow">إعدادات البوت</span><h2 id="selected-name"></h2><p id="selected-description" class="muted"></p></div><span id="selected-status" class="status-tag">مسودة</span></div>
+            <div class="notice warning">هذا البوت ما زال في وضع الإعداد. ربط رقم واتساب الرسمي وتفعيله سيظهر بعد إعداد Meta والتحقق من الاتصال.</div>
+            <div class="section-heading rules-title"><div><h3>الردود والقواعد</h3><p class="muted">أضف ترحيباً أو كلمات مفتاحية أو أسئلة شائعة.</p></div></div>
+            <form id="rule-form" class="rule-form"><div class="field-grid"><div><label for="rule-type">نوع القاعدة</label><select id="rule-type"><option value="welcome">رسالة ترحيب</option><option value="keyword">كلمة مفتاحية</option><option value="faq">سؤال شائع</option><option value="fallback">رد افتراضي</option><option value="handoff">تحويل لموظف</option></select></div><div><label for="rule-trigger">الكلمة أو السؤال (اختياري)</label><input id="rule-trigger" maxlength="1200" placeholder="مثلاً: السعر"></div></div><label for="rule-response">نص الرد</label><textarea id="rule-response" rows="3" required maxlength="4096" placeholder="اكتب الرد الذي سيرسله البوت…"></textarea><button class="button primary" type="submit">حفظ القاعدة</button></form>
+            <div id="rule-list" class="rule-list"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+  <footer>SHADOW BOT <span>•</span> منصة مستقلة لإدارة بوتات الأعمال</footer>
+</body>
+</html>
