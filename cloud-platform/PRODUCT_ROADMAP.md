@@ -2,7 +2,8 @@
 
 ## Phase 1 — Safe webhook and bot foundation (current)
 - Official WhatsApp Cloud API webhook verification and signature validation.
-- Tenant-oriented schema and Supabase Auth ownership policies.
+- Tenant-oriented schema, Supabase Auth ownership policies, and durable private inbox migration.
+- Verified inbound webhook messages are normalized and stored idempotently using the Supabase service-role client.
 - Deterministic keyword/FAQ/fallback rule matcher and opt-out command recognition.
 - Automated CI syntax and unit tests.
 
@@ -19,7 +20,7 @@
 - Webhook tenant routing by verified phone_number_id.
 
 ## Phase 4 — Hosted runtime
-- Durable queue, idempotency, retries, dead-letter queue and worker isolation.
+- Inbox worker that claims durable rows, performs tenant-aware rule execution, persists opt-out state, retries failures, and isolates tenant processing.
 - Policy checks for opt-in, opt-out, approved templates, rate limits and quotas.
 - Monitoring, alerting, backups and incident response.
 
