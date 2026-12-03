@@ -38,8 +38,9 @@ Apply these files in order to a dedicated Supabase project after confirming the 
 1. `db/0001_platform_schema.sql`
 2. `db/0002_supabase_auth_rls.sql`
 3. `db/0003_durable_webhook_inbox.sql`
+4. `db/0004_outbound_jobs.sql`
 
-The inbox table is server-only and has no client RLS policies. The webhook uses the server-only Supabase service-role key to insert normalized messages. Its `claim_webhook_inbox` function leases up to 100 queued/retryable rows atomically; a processing lease can be reclaimed after five minutes. Workers must mark successful rows `processed`, or mark failures `failed` and set a bounded `next_attempt_at`. Do not expose the service-role key to browsers or mobile clients. The migrations have not been applied to a live database or validated against a deployed Supabase project.
+The inbox table is server-only and has no client RLS policies. The webhook uses the server-only Supabase service-role key to insert normalized messages. Its `claim_webhook_inbox` function leases up to 100 queued/retryable rows atomically; a processing lease can be reclaimed after five minutes. Run `npm run start:worker` as a separate service to claim inbox rows, resolve the active bot, apply keyword/FAQ/fallback rules, persist START/STOP consent, and enqueue safe reply jobs. STOP is persisted even if a bot is paused. Handoff requests are recorded in the audit log. The worker uses bounded retry delays and never logs message contents or sender IDs. The outbound queue is not connected to a sender: no messages are sent to WhatsApp yet. Do not expose the service-role key to browsers or mobile clients. The migrations have not been applied to a live database or validated against a deployed Supabase project.
 
 ## Local development
 
