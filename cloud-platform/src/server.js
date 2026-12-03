@@ -39,6 +39,8 @@ app.use(helmet({
   },
 }));
 
+app.get("/", (_req, res) => res.redirect(302, "/dashboard"));
+
 app.get("/health", (_req, res) => {
   res.status(200).json({
     status: "ok",
