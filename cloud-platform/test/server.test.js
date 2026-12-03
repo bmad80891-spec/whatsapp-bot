@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const { safeEqual, isValidMetaSignature } = require("../src/server");
+const { app, safeEqual, isValidMetaSignature } = require("../src/server");
 
 test("safeEqual accepts identical values", () => {
   assert.equal(safeEqual("same", "same"), true);
@@ -26,4 +26,31 @@ test("Meta webhook signature rejects altered body, wrong secret, and malformed h
   assert.equal(isValidMetaSignature(Buffer.from("{}"), signature, secret), false);
   assert.equal(isValidMetaSignature(body, signature, "wrong-secret"), false);
   assert.equal(isValidMetaSignature(body, "sha1=bad", secret), false);
+});
+
+test("homepage redirects visitors to the dashboard", async () => {
+  const server = app.listen(0, "127.0.0.1");
+  try {
+    await new Promise((resolve) => server.once("listening", resolve));
+    const address = server.address();
+    const response = await fetch(`http://127.0.0.1:${address.port}/`, { redirect: "manual" });
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get("location"), "/dashboard");
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
+test("dashboard route serves the dashboard document", async () => {
+  const server = app.listen(0, "127.0.0.1");
+  try {
+    await new Promise((resolve) => server.once("listening", resolve));
+    const address = server.address();
+    const response = await fetch(`http://127.0.0.1:${address.port}/dashboard`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") || "", /text\\/html/);
+    assert.match(await response.text(), /SHADOW BOT/i);
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
 });
