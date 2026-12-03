@@ -16,7 +16,8 @@ A standalone product, separate from SERA AI and TAJER. It is being built as a ho
 - Respect STOP/opt-out immediately. The sender blocks opted-out contacts.
 - Free-form replies are restricted to the customer-service window opened by an inbound user message. Approved templates for business-initiated messages are not implemented yet.
 - Keep tenant data isolated. Never expose the Supabase service-role key, Meta app secret, or access tokens to browsers/mobile clients.
-- Meta access tokens must be decrypted only in memory through a server-side KMS/token-resolver adapter. No KMS adapter or production key is configured yet.
+- Access tokens are encrypted/decrypted through AWS KMS with a fixed encryption context. The runtime uses the AWS default credential chain; use a narrowly scoped IAM role that permits only the configured KMS key.
+- If Meta accepts a send but the database cannot record the provider message ID, the job is quarantined as `unknown`; stale sending leases are also quarantined and never automatically resent. This avoids duplicate sends at the cost of manual reconciliation.
 - Verify webhook signatures and enforce rate limits, quotas, and audit logs.
 
 ## Implemented foundation
@@ -25,17 +26,18 @@ A standalone product, separate from SERA AI and TAJER. It is being built as a ho
 - Normalized inbound text/button/list-reply parsing.
 - Private durable webhook inbox with provider message ID deduplication.
 - Inbox worker with tenant routing, deterministic bot rules, START/STOP consent persistence, handoff audit events, retries, and an outbound reply queue.
-- Private outbound queue and an atomic claim function with stale-lease recovery.
-- Policy-aware outbound worker module using dependency injection for the token resolver and HTTP transport. It checks opt-out, active bot/connection state, and the 24-hour customer-service window before contacting Meta.
-- Unit tests for the bot engine, inbox worker, and outbound policy checks.
+- Private outbound queue and atomic claim function with bounded leases.
+- Policy-aware outbound worker that checks opt-out, active bot/connection state, and the 24-hour customer-service window before sending.
+- AWS KMS token adapter for encryption and decryption, plus a standalone outbound worker runner.
+- Unit tests cover bot rules, inbox processing, outbound policy gates, uncertain delivery handling, and KMS bytea/key-version behavior.
 
 ## Not yet production-ready
 
-- The migrations are not applied to a live Supabase database.
-- No KMS/token-resolver adapter, Meta app credentials, WhatsApp Business number, or approved template workflow is configured.
-- The outbound worker module is not connected to a running sender process; no WhatsApp messages have been sent by this project.
+- Migrations are not applied to a live Supabase database.
+- No AWS KMS key, IAM role, Meta app credentials, WhatsApp Business number, or verified webhook is configured.
+- The outbound worker has not been run against live Meta credentials; no WhatsApp messages have been sent by this project.
 - Customer authentication/dashboard, visual bot editor, Meta embedded signup, billing, hosting, monitoring, and quotas remain to be implemented.
-- CI tests do not prove connectivity to Meta or a live Supabase project.
+- CI tests do not prove connectivity to Meta, AWS KMS, or a live Supabase project.
 
 ## Database migration order
 
@@ -46,14 +48,19 @@ Apply only to a dedicated Supabase project after verifying it is intended for th
 3. `db/0003_durable_webhook_inbox.sql`
 4. `db/0004_outbound_jobs.sql`
 5. `db/0005_outbound_claim.sql`
+6. `db/0006_outbound_uncertain_state.sql`
 
-The inbox and outbound queue tables are server-only. Their claim functions lease bounded batches atomically and allow stale leases to be reclaimed after five minutes. Do not expose the service-role key to client apps.
+Inbox and outbound queue tables are server-only. Their claim functions lease bounded batches atomically. Outbound jobs with uncertain provider acceptance are not retried automatically. Do not expose the service-role key to client apps.
 
 ## Development
 
 1. Use Node.js 20 or newer.
 2. Copy `.env.example` to a private `.env` file.
-3. Run `npm install`, `npm run check`, and `npm test`.
-4. Configure a verified HTTPS webhook endpoint in Meta only after the app secret and verification token are securely configured.
+3. Configure AWS credentials through a server IAM role or the AWS default credential chain; grant only KMS Encrypt/Decrypt on the dedicated token key.
+4. Run `npm install`, `npm run check`, and `npm test`.
+5. Run `npm start` for the webhook service, `npm run start:worker` for inbox processing, and `npm run start:outbound-worker` for the KMS-backed sender.
+6. Configure a verified HTTPS webhook endpoint in Meta only after the app secret and verification token are securely configured.
+
+Required outbound worker settings include `AWS_REGION`, `META_TOKEN_KMS_KEY_ID`, `META_TOKEN_KMS_KEY_VERSION`, and `META_GRAPH_API_VERSION`. The connection-onboarding flow must call `encryptAccessToken` and store both returned fields before a connection can send.
 
 Never commit `.env`, access tokens, or encryption keys.
