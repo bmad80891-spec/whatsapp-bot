@@ -29,7 +29,9 @@ A standalone product, separate from SERA AI and TAJER. It is being built as a ho
 - Private outbound queue and atomic claim function with bounded leases.
 - Policy-aware outbound worker that checks opt-out, active bot/connection state, and the 24-hour customer-service window before sending.
 - AWS KMS token adapter for encryption and decryption, plus a standalone outbound worker runner.
-- Mobile-friendly Arabic dashboard served from `/` with Supabase email magic-link sign-in, bot creation/listing, and rule creation/deletion. The browser receives only the public Supabase URL and anon key.\n- Authenticated dashboard API for profile provisioning, listing/creating/updating/pausing bots, and creating/updating/deleting keyword, FAQ, fallback, welcome, and handoff rules. It uses the caller's Supabase JWT and RLS rather than the service-role key.\n- Helmet content security policy and a lightweight per-process API rate limit (120 requests/minute/IP); use a shared limiter store before scaling to multiple server instances.
+- Mobile-friendly Arabic dashboard served from `/` with Supabase email magic-link sign-in, bot creation/listing, and rule creation/deletion. The browser receives only the public Supabase URL and anon key.\n- Mobile-friendly bilingual Arabic/English dashboard at `/dashboard`, with email magic-link sign-in, bot creation/listing/pausing, and reply-rule management.
+- Authenticated dashboard API for profile provisioning, listing/creating/updating/pausing bots, and creating/updating/deleting keyword, FAQ, fallback, welcome, and handoff rules. It uses the caller's Supabase JWT and RLS rather than the service-role key.
+- Public dashboard config endpoint exposes only the Supabase URL and anon/publishable key; a basic per-IP API rate limiter is included.\n- Helmet content security policy and a lightweight per-process API rate limit (120 requests/minute/IP); use a shared limiter store before scaling to multiple server instances.
 - Unit tests cover bot rules, inbox processing, outbound policy gates, uncertain delivery handling, KMS bytea/key-version behavior, and dashboard input validation.
 
 ## Not yet production-ready
@@ -62,7 +64,7 @@ Inbox and outbound queue tables are server-only. Their claim functions lease bou
 5. Run `npm start` for the webhook service, `npm run start:worker` for inbox processing, and `npm run start:outbound-worker` for the KMS-backed sender.
 6. Configure a verified HTTPS webhook endpoint in Meta only after the app secret and verification token are securely configured.
 
-Dashboard API endpoints are mounted under `/api`. Send the Supabase user access token as `Authorization: Bearer <access-token>`. Available endpoints: `GET /api/me`, `GET/POST /api/bots`, `PATCH /api/bots/:botId`, `POST /api/bots/:botId/pause`, `GET/POST /api/bots/:botId/rules`, and `PATCH/DELETE /api/rules/:ruleId`. The API requires a verified Supabase email and a configured `SUPABASE_ANON_KEY`; row-level security determines which records the user can access.
+Open `/dashboard` for the mobile-friendly Arabic/English dashboard. Configure `SUPABASE_URL` and `SUPABASE_ANON_KEY` for login; email magic links require the Supabase Auth email provider and a matching redirect URL. Dashboard API endpoints are mounted under `/api`. Send the Supabase user access token as `Authorization: Bearer <access-token>`. Available endpoints: `GET /api/me`, `GET/POST /api/bots`, `PATCH /api/bots/:botId`, `POST /api/bots/:botId/pause`, `GET/POST /api/bots/:botId/rules`, and `PATCH/DELETE /api/rules/:ruleId`. The API requires a verified Supabase email and a configured `SUPABASE_ANON_KEY`; row-level security determines which records the user can access.
 
 Required outbound worker settings include `AWS_REGION`, `META_TOKEN_KMS_KEY_ID`, `META_TOKEN_KMS_KEY_VERSION`, and `META_GRAPH_API_VERSION`. The connection-onboarding flow must call `encryptAccessToken` and store both returned fields before a connection can send.
 
