@@ -64,7 +64,7 @@ function createDashboardRouter({ supabaseUrl, supabaseAnonKey, createClientImpl 
   });
   router.get("/me", async (req, res) => {
     const email = typeof req.user.email === "string" ? req.user.email : null;
-    if (!email) return res.status(422).json({ error: "verified_email_required" });
+    if (!email || !req.user.email_confirmed_at) return res.status(422).json({ error: "verified_email_required" });
     const metadataName = req.user.user_metadata && (req.user.user_metadata.full_name || req.user.user_metadata.name);
     const displayName = typeof metadataName === "string" && metadataName.trim() ? metadataName.trim().slice(0, 100) : email.split("@")[0].slice(0, 100);
     const { data, error } = await req.userDb.from("platform_users").upsert({ id: req.user.id, email, display_name: displayName }, { onConflict: "id" }).select("id,email,display_name,created_at").single();
