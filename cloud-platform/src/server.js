@@ -3,12 +3,21 @@ require("dotenv").config();
 const crypto = require("node:crypto");
 const express = require("express");
 const helmet = require("helmet");
+const { createClient } = require("@supabase/supabase-js");
 const { extractIncomingMessages } = require("./webhook-parser");
+const { persistIncomingMessages } = require("./inbox-store");
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
 const verifyToken = process.env.META_VERIFY_TOKEN;
 const appSecret = process.env.META_APP_SECRET;
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabase = supabaseUrl && supabaseServiceRoleKey
+  ? createClient(supabaseUrl, supabaseServiceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    })
+  : null;
 
 app.disable("x-powered-by");
 app.use(helmet());
@@ -18,6 +27,7 @@ app.get("/health", (_req, res) => {
     status: "ok",
     service: "cloud-whatsapp-bot-platform",
     integration: "meta-whatsapp-cloud-api",
+    databaseConfigured: Boolean(supabase),
   });
 });
 
@@ -44,7 +54,7 @@ app.get("/webhooks/whatsapp", (req, res) => {
 app.post(
   "/webhooks/whatsapp",
   express.raw({ type: "application/json", limit: "1mb" }),
-  (req, res) => {
+  async (req, res) => {
     if (!Buffer.isBuffer(req.body) || !isValidMetaSignature(req.body, req.get("x-hub-signature-256"))) {
       return res.sendStatus(401);
     }
@@ -56,15 +66,24 @@ app.post(
       return res.sendStatus(400);
     }
 
-    // Acknowledge quickly. Durable queueing and tenant dispatch are a later stage.
+    // Persist normalized messages before acknowledging so Meta can retry on storage failures.
     // Never log message contents, sender identifiers, or access tokens.
     const incomingMessages = extractIncomingMessages(event);
+    if (incomingMessages.length > 0) {
+      if (!supabase) return res.sendStatus(503);
+      try {
+        await persistIncomingMessages(supabase, incomingMessages);
+      } catch (error) {
+        console.error("Webhook inbox persistence failed", { code: error.code || "UNKNOWN" });
+        return res.sendStatus(503);
+      }
+    }
+
     console.log("Verified WhatsApp webhook received", {
       object: event.object,
       entries: Array.isArray(event.entry) ? event.entry.length : 0,
       incomingMessages: incomingMessages.length,
     });
-
     return res.sendStatus(200);
   }
 );
