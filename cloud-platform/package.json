@@ -6,7 +6,8 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "check": "node --check src/server.js && node --check src/webhook-parser.js && node --check src/inbox-store.js"
+    "check": "node --check src/server.js && node --check src/webhook-parser.js && node --check src/inbox-store.js && node --check src/inbox-worker.js && node --check src/worker-runner.js",
+    "start:worker": "node src/worker-runner.js"
   },
   "engines": {
     "node": ">=20"
