@@ -131,7 +131,7 @@
     e.preventDefault();
     if (metaCompleting || !metaFlowBotId) return;
     const pin = $("metaPin").value.trim();
-    if (!/^\\d{6}$/.test(pin)) { alert(t("pinLabel")); return; }
+    if (!/^\d{6}$/.test(pin)) { alert(t("pinLabel")); return; }
     metaCompleting = true;
     $("confirmMetaPin").disabled = true;
     try {
