@@ -12,6 +12,15 @@
 <main class="shell">
 <section class="hero"><div><p class="eyebrow" data-i18n="eyebrow">منصة بناء بوتات واتساب</p><h1 data-i18n="headline">أنشئ بوتك. اضبطه. وأدره من مكان واحد.</h1><p class="muted" data-i18n="subhead">لوحة تحكم بسيطة لإعداد الردود وإدارة البوتات المتصلة رسمياً بواتساب للأعمال.</p></div><div class="hero-orb">✦</div></section>
 <section id="authPanel" class="panel auth-panel"><div class="panel-heading"><div><p class="eyebrow" data-i18n="welcome">مرحباً بك</p><h2 data-i18n="loginTitle">الدخول إلى مساحة العمل</h2></div></div><form id="loginForm"><label for="email" data-i18n="email">البريد الإلكتروني</label><input id="email" type="email" required autocomplete="email" placeholder="name@example.com"><button class="primary" type="submit" data-i18n="sendLink">أرسل رابط الدخول</button></form><p id="authMessage" class="notice" aria-live="polite"></p><p class="fine" data-i18n="magicNote">سنرسل رابط دخول آمن إلى بريدك الإلكتروني.</p></section>
+<section id="metaPinPanel" class="panel hidden" aria-live="polite">
+  <div class="panel-heading"><div><p class="eyebrow" data-i18n="phoneSecurity">حماية الرقم</p><h2 data-i18n="pinTitle">تفعيل التحقق بخطوتين</h2></div></div>
+  <p class="muted" data-i18n="pinNote">اختر رمزاً من 6 أرقام لتأمين رقم واتساب. سيُرسل إلى Meta لإتمام التسجيل ولن نخزنه في المنصة.</p>
+  <form id="metaPinForm" class="rule-form">
+    <div class="field"><label for="metaPin" data-i18n="pinLabel">رمز التحقق المكوّن من 6 أرقام</label><input id="metaPin" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="off" required></div>
+    <button id="confirmMetaPin" class="primary" type="submit" data-i18n="confirmConnect">تأكيد وربط الرقم</button>
+    <button id="cancelMetaPin" class="ghost" type="button" data-i18n="cancel">إلغاء</button>
+  </form>
+</section>
 <section id="appPanel" class="hidden">
 <div class="section-head"><div><p class="eyebrow" data-i18n="workspace">مساحة العمل</p><h2 data-i18n="yourBots">بوتاتك</h2></div><button id="newBotBtn" class="primary" data-i18n="newBot">+ بوت جديد</button></div>
 <div id="botsList" class="bot-grid"></div>
