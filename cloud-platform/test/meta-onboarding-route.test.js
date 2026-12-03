@@ -8,6 +8,7 @@ const signup = {
   botId: "123e4567-e89b-12d3-a456-426614174000",
   wabaId: "123456789012345",
   phoneNumberId: "987654321098765",
+  pin: "123456",
 };
 
 function makeApp(options) {
@@ -64,7 +65,7 @@ test("Meta onboarding verifies ownership, confirms assets, subscribes the app, a
     if (parsed.pathname.endsWith("/" + signup.wabaId)) {
       return { ok: true, async json() { return { id: signup.wabaId, name: "Demo Business" }; } };
     }
-    if (parsed.pathname.endsWith("/" + signup.phoneNumberId)) {
+    if (parsed.pathname.endsWith("/" + signup.phoneNumberId + "/register")) {\n      assert.deepEqual(JSON.parse(options.body), { messaging_product: "whatsapp", pin: signup.pin });\n      return { ok: true, async json() { return { success: true }; } };\n    }\n    if (parsed.pathname.endsWith("/" + signup.phoneNumberId)) {
       return { ok: true, async json() { return { id: signup.phoneNumberId, display_phone_number: "+10000000000", verified_name: "Demo Business" }; } };
     }
     if (parsed.pathname.endsWith("/" + signup.wabaId + "/subscribed_apps")) {
