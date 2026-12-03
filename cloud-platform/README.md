@@ -29,7 +29,7 @@ A standalone product, separate from SERA AI and TAJER. It is being built as a ho
 - Private outbound queue and atomic claim function with bounded leases.
 - Policy-aware outbound worker that checks opt-out, active bot/connection state, and the 24-hour customer-service window before sending.
 - AWS KMS token adapter for encryption and decryption, plus a standalone outbound worker runner.
-- Authenticated dashboard API for profile provisioning, listing/creating/updating/pausing bots, and creating/updating/deleting keyword, FAQ, fallback, welcome, and handoff rules. It uses the caller's Supabase JWT and RLS rather than the service-role key.
+- Mobile-friendly Arabic dashboard served from `/` with Supabase email magic-link sign-in, bot creation/listing, and rule creation/deletion. The browser receives only the public Supabase URL and anon key.\n- Authenticated dashboard API for profile provisioning, listing/creating/updating/pausing bots, and creating/updating/deleting keyword, FAQ, fallback, welcome, and handoff rules. It uses the caller's Supabase JWT and RLS rather than the service-role key.\n- Helmet content security policy and a lightweight per-process API rate limit (120 requests/minute/IP); use a shared limiter store before scaling to multiple server instances.
 - Unit tests cover bot rules, inbox processing, outbound policy gates, uncertain delivery handling, KMS bytea/key-version behavior, and dashboard input validation.
 
 ## Not yet production-ready
@@ -37,7 +37,7 @@ A standalone product, separate from SERA AI and TAJER. It is being built as a ho
 - Migrations are not applied to a live Supabase database.
 - No AWS KMS key, IAM role, Meta app credentials, WhatsApp Business number, or verified webhook is configured.
 - The outbound worker has not been run against live Meta credentials; no WhatsApp messages have been sent by this project.
-- A visual web dashboard, customer sign-up UI, Meta embedded signup/number connection flow, billing, hosting, monitoring, and quotas remain to be implemented.
+- Meta embedded signup/number connection flow, billing, production hosting, shared rate-limit storage, monitoring, and quotas remain to be implemented. The dashboard requires `SUPABASE_URL` and `SUPABASE_ANON_KEY`; Supabase Auth must allow the deployed dashboard URL as a redirect URL.
 - CI tests do not prove connectivity to Meta, AWS KMS, or a live Supabase project.
 
 ## Database migration order
