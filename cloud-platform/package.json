@@ -6,7 +6,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "check": "node --check src/server.js && node --check src/dashboard-api.js && node --check src/webhook-parser.js && node --check src/inbox-store.js && node --check src/inbox-worker.js && node --check src/outbound-worker.js && node --check src/worker-runner.js && node --check src/outbound-runner.js && node --check src/kms-token-resolver.js && node --check public/app.js && node --check src/rate-limit.js",
+    "check": "node --check src/server.js && node --check src/dashboard-api.js && node --check src/webhook-parser.js && node --check src/inbox-store.js && node --check src/inbox-worker.js && node --check src/outbound-worker.js && node --check src/worker-runner.js && node --check src/outbound-runner.js && node --check src/kms-token-resolver.js && node --check src/rate-limit.js && node --check public/dashboard.js",
     "test": "node --test",
     "start:worker": "node src/worker-runner.js",
     "start:outbound-worker": "node src/outbound-runner.js"
