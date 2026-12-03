@@ -27,7 +27,8 @@
   }
   $("loginForm").addEventListener("submit",async e=>{
     e.preventDefault(); const email=$("email").value.trim(); if(!email){$("authMessage").textContent=t("loginFirst");return;}
-    if(!client){$("authMessage").textContent=t("error");return;}\n    const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+"/dashboard"}});
+    if(!client){$("authMessage").textContent=t("error");return;}
+    const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+"/dashboard"}});
     $("authMessage").textContent=error?t("error"):t("sent");
   });
   $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();token=null;showSignedIn(false);});
