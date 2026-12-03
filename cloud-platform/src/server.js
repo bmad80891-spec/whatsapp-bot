@@ -92,6 +92,39 @@ app.post(
 
 app.use(express.json({ limit: "32kb" }));
 
+// The browser receives only the public Supabase URL and anon key.
+app.get("/api/config", (_req, res) => {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return res.status(503).json({ error: "dashboard_not_configured" });
+  }
+  return res.json({ supabaseUrl, supabaseAnonKey });
+});
+
+// Lightweight per-process abuse protection; use a shared store at multi-instance scale.
+const apiWindows = new Map();
+app.use("/api", (req, res, next) => {
+  if (req.path === "/config") return next();
+  const now = Date.now();
+  const key = req.ip || "unknown";
+  let entry = apiWindows.get(key);
+  if (!entry || now - entry.startedAt >= 60_000) {
+    entry = { startedAt: now, count: 0 };
+    apiWindows.set(key, entry);
+  }
+  entry.count += 1;
+  if (apiWindows.size > 5000) {
+    for (const [ip, value] of apiWindows) {
+      if (now - value.startedAt >= 60_000) apiWindows.delete(ip);
+    }
+  }
+  res.set("RateLimit-Limit", "120");
+  res.set("RateLimit-Remaining", String(Math.max(0, 120 - entry.count)));
+  if (entry.count > 120) {
+    res.set("Retry-After", String(Math.max(1, Math.ceil((60_000 - (now - entry.startedAt)) / 1000))));
+    return res.status(429).json({ error: "rate_limit_exceeded" });
+  }
+  return next();
+});
 app.use("/api", createDashboardRouter({ supabaseUrl, supabaseAnonKey }));
 
 app.use((_req, res) => {
