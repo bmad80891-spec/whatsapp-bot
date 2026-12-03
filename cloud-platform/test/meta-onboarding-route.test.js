@@ -104,8 +104,11 @@ test("Meta onboarding verifies ownership, confirms assets, subscribes the app, a
     assert.equal(saved[0].table, "whatsapp_connections");
     assert.equal(saved[0].values.access_token_ciphertext, "\\x656e63727970746564");
     assert.equal(saved[0].values.connection_status, "connected");
-    assert.equal(graphCalls.length, 4);
+    assert.equal(graphCalls.length, 5);
     assert.equal(graphCalls[3].method, "POST");
+    assert.match(graphCalls[3].path, /register$/);
+    assert.equal(graphCalls[4].method, "POST");
+    assert.match(graphCalls[4].path, /subscribed_apps$/);
   } finally {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
