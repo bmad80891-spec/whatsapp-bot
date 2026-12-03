@@ -7,6 +7,7 @@ const valid = {
   botId: "123e4567-e89b-12d3-a456-426614174000",
   wabaId: "123456789012345",
   phoneNumberId: "987654321098765",
+  pin: "123456",
 };
 
 test("validates the Meta signup code and selected WhatsApp assets", () => {
@@ -18,6 +19,7 @@ test("rejects missing, malformed, and oversized signup fields", () => {
   assert.equal(validateSignupPayload({ ...valid, botId: "not-a-uuid" }).error, "invalid_bot_id");
   assert.equal(validateSignupPayload({ ...valid, wabaId: "not-numeric" }).error, "invalid_waba_id");
   assert.equal(validateSignupPayload({ ...valid, phoneNumberId: "12" }).error, "invalid_phone_number_id");
+  assert.equal(validateSignupPayload({ ...valid, pin: "12345" }).error, "invalid_registration_pin");
   assert.equal(validateSignupPayload({ ...valid, code: "x".repeat(4097) }).error, "invalid_authorization_code");
 });
 
