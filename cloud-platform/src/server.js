@@ -2,7 +2,7 @@ require("dotenv").config();
 
 const crypto = require("node:crypto");
 const express = require("express");
-const helmet = require("helmet");
+const helmet = require("helmet");\nconst { extractIncomingMessages } = require("./webhook-parser");
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
