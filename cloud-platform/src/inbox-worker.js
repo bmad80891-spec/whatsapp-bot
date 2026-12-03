@@ -13,7 +13,7 @@ async function loadBotContext(supabase, phoneNumberId) {
     .maybeSingle();
 
   if (connectionError) throw new Error("CONNECTION_LOOKUP_FAILED");
-  if (!connection || connection.bots.status !== "active") return null;
+  if (!connection) return null;
 
   const { data: rules, error: rulesError } = await supabase
     .from("bot_rules")
@@ -23,7 +23,7 @@ async function loadBotContext(supabase, phoneNumberId) {
     .order("priority", { ascending: true });
 
   if (rulesError) throw new Error("BOT_RULE_LOOKUP_FAILED");
-  return { botId: connection.bot_id, rules: rules || [] };
+  return { botId: connection.bot_id, botStatus: connection.bots.status, rules: rules || [] };
 }
 
 async function persistConsent(supabase, plan, botId) {
@@ -89,10 +89,10 @@ async function processClaimedMessage(supabase, row) {
 
     if (plan.action === "record_consent") {
       await persistConsent(supabase, plan, context.botId);
-      if (plan.replyText) await enqueueReply(supabase, row, context.botId, plan.replyText);
-    } else if (plan.action === "reply") {
+      if (plan.replyText && context.botStatus === "active") await enqueueReply(supabase, row, context.botId, plan.replyText);
+    } else if (plan.action === "reply" && context.botStatus === "active") {
       await enqueueReply(supabase, row, context.botId, plan.replyText);
-    } else if (plan.action === "human_handoff") {
+    } else if (plan.action === "human_handoff" && context.botStatus === "active") {
       const { error } = await supabase.from("audit_events").insert({
         bot_id: context.botId,
         action: "human_handoff_requested",
