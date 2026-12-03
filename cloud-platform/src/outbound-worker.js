@@ -42,6 +42,7 @@ async function updateJob(supabase, id, values) {
 
 async function processOutboundJob(supabase, job, options = {}) {
   const now = options.now === undefined ? Date.now() : options.now;
+  let providerAccepted = false;
   try {
     const context = await loadOutboundContext(supabase, job);
     const blockedReason =
@@ -88,12 +89,14 @@ async function processOutboundJob(supabase, job, options = {}) {
       }
     );
 
+    // Once Meta returns success, never retry automatically: the provider may
+    // have accepted the message even if parsing or persisting its ID fails.
+    providerAccepted = response.ok;
     let payload = {};
-    try { payload = await response.json(); } catch { /* non-JSON provider error */ }
+    try { payload = await response.json(); } catch { /* provider returned no JSON */ }
 
     if (!response.ok) {
-      const retryable = response.status === 429 || response.status >= 500;
-      if (!retryable) {
+      if (response.status !== 429 && response.status < 500) {
         await updateJob(supabase, job.id, {
           status: "failed", locked_at: null, last_error_code: "META_HTTP_" + response.status,
         });
@@ -103,7 +106,12 @@ async function processOutboundJob(supabase, job, options = {}) {
     }
 
     const providerId = payload && payload.messages && payload.messages[0] && payload.messages[0].id;
-    if (typeof providerId !== "string" || !providerId) throw new Error("META_RESPONSE_MISSING_MESSAGE_ID");
+    if (typeof providerId !== "string" || !providerId) {
+      await updateJob(supabase, job.id, {
+        status: "unknown", locked_at: null, last_error_code: "META_ACCEPTED_ID_MISSING",
+      });
+      return { status: "unknown", reason: "META_ACCEPTED_ID_MISSING" };
+    }
 
     await updateJob(supabase, job.id, {
       status: "sent", locked_at: null, sent_at: new Date(now).toISOString(),
@@ -111,6 +119,16 @@ async function processOutboundJob(supabase, job, options = {}) {
     });
     return { status: "sent" };
   } catch (error) {
+    if (providerAccepted) {
+      // A DB outage after provider acceptance must not cause a duplicate send.
+      try {
+        await updateJob(supabase, job.id, {
+          status: "unknown", locked_at: null, last_error_code: "DELIVERY_STATUS_UNKNOWN",
+        });
+      } catch { /* stale sending lease is quarantined by the claim function */ }
+      return { status: "unknown", reason: "DELIVERY_STATUS_UNKNOWN" };
+    }
+
     const exhausted = Number(job.attempt_count) >= 8;
     await updateJob(supabase, job.id, {
       status: "failed",
