@@ -107,6 +107,7 @@ app.post(
 );
 
 app.use(express.json({ limit: "32kb" }));
+app.get("/dashboard", (_req, res) => res.sendFile(path.join(__dirname, "../public/dashboard.html")));
 app.use(express.static(path.join(__dirname, "../public"), { index: "index.html", etag: true, maxAge: "5m" }));
 
 // The browser receives only the public Supabase URL and anon key.
