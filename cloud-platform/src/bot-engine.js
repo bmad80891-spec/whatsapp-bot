@@ -26,6 +26,13 @@ function matchBotRule(messageText, rules = []) {
   });
   if (keyword) return keyword;
 
+  const handoff = enabled.find((rule) => {
+    if (rule.rule_type !== "handoff") return false;
+    const trigger = normalizeText(rule.trigger_text);
+    return trigger.length > 0 && (trigger === message || message.includes(trigger));
+  });
+  if (handoff) return handoff;
+
   const faq = enabled.find((rule) =>
     rule.rule_type === "faq" &&
     normalizeText(rule.trigger_text) === message
