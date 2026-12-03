@@ -34,7 +34,7 @@
   async function completeMetaSignup() {
     if (metaCompleting || !pendingMetaCode || !pendingMetaSession || !metaFlowBotId) return;
     const { waba_id: wabaId, phone_number_id: phoneNumberId } = pendingMetaSession;
-    if (!/^\\d{5,32}$/.test(String(wabaId || "")) || !/^\\d{5,32}$/.test(String(phoneNumberId || ""))) return;
+    if (!/^\d{5,32}$/.test(String(wabaId || "")) || !/^\d{5,32}$/.test(String(phoneNumberId || ""))) return;
     metaCompleting = true;
     try {
       $("authMessage").textContent = t("metaWorking");
