@@ -26,7 +26,19 @@ This is an engineering foundation, not a deployed service:
 - Added inbound text/button/list-reply parsing and deterministic reply/handoff/consent planning with tests.
 - The webhook still acknowledges verified events only; persistent queueing, database-backed tenant/rule lookup, and outbound delivery are not enabled.
 - Added environment variable examples and a safe configuration guide.
-- No production database, queue, customer login, visual editor, Meta app review, domain, hosting, or live WhatsApp number has been connected yet.
+- Added Supabase Auth ownership policies and a private durable webhook inbox migration with provider-message deduplication and an atomic worker-claim function.
+- The durable inbox migration is database scaffolding only: the webhook handler does not yet write to it, and no worker or outbound sender is connected.
+- No production database, queue worker, customer login, visual editor, Meta app review, domain, hosting, or live WhatsApp number has been connected yet.
+
+## Database migrations
+
+Apply these files in order to a dedicated Supabase project after confirming the project is intended for this platform:
+
+1. `db/0001_platform_schema.sql`
+2. `db/0002_supabase_auth_rls.sql`
+3. `db/0003_durable_webhook_inbox.sql`
+
+The inbox table is server-only and has no client RLS policies. Its `claim_webhook_inbox` function leases up to 100 queued/retryable rows atomically; a processing lease can be reclaimed after five minutes. Workers must mark successful rows `processed`, or mark failures `failed` and set a bounded `next_attempt_at`. Do not expose the service-role key to browsers or mobile clients. The migrations have not been applied to a live database or validated against a deployed Supabase project.
 
 ## Local development
 
