@@ -9,6 +9,8 @@ const { extractIncomingMessages } = require("./webhook-parser");
 const { persistIncomingMessages } = require("./inbox-store");
 const { createDashboardRouter } = require("./dashboard-api");
 const { createRateLimiter } = require("./rate-limit");
+const { createKmsClient, createKmsTokenAdapter } = require("./kms-token-resolver");
+const { createMetaOnboardingRouter } = require("./meta-onboarding");
 
 const app = express();
 const port = Number(process.env.PORT || 8080);
@@ -17,6 +19,15 @@ const appSecret = process.env.META_APP_SECRET;
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+const metaAppId = process.env.META_APP_ID;
+const metaConfigId = process.env.META_EMBEDDED_SIGNUP_CONFIG_ID;
+const graphApiVersion = process.env.META_GRAPH_API_VERSION;
+const kmsConfigured = Boolean(process.env.AWS_REGION && process.env.META_TOKEN_KMS_KEY_ID && process.env.META_TOKEN_KMS_KEY_VERSION);
+const tokenAdapter = kmsConfigured ? createKmsTokenAdapter({
+  client: createKmsClient(process.env.AWS_REGION),
+  keyId: process.env.META_TOKEN_KMS_KEY_ID,
+  keyVersion: process.env.META_TOKEN_KMS_KEY_VERSION,
+}) : null;
 const supabase = supabaseUrl && supabaseServiceRoleKey
   ? createClient(supabaseUrl, supabaseServiceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -117,11 +128,15 @@ app.get("/api/config", (_req, res) => {
   if (!supabaseUrl || !supabaseAnonKey) {
     return res.status(503).json({ error: "dashboard_not_configured" });
   }
-  return res.json({ supabaseUrl, supabaseAnonKey });
+  return res.json({ supabaseUrl, supabaseAnonKey, metaAppId: metaAppId || null, metaConfigId: metaConfigId || null, graphApiVersion: graphApiVersion || null });
 });
 
 // Per-process protection for dashboard APIs. /api/config is registered above.
 app.use("/api", createRateLimiter({ windowMs: 60_000, max: 120 }));
+app.use("/api/meta", createMetaOnboardingRouter({
+  supabaseUrl, supabaseAnonKey, supabaseServiceRoleKey,
+  appId: metaAppId, appSecret, graphApiVersion, tokenAdapter,
+}));
 app.use("/api", createDashboardRouter({ supabaseUrl, supabaseAnonKey }));
 
 app.use((_req, res) => {
