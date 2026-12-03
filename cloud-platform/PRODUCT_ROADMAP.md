@@ -20,7 +20,8 @@
 - Webhook tenant routing by verified phone_number_id.
 
 ## Phase 4 — Hosted runtime
-- Inbox worker that claims durable rows, performs tenant-aware rule execution, persists opt-out state, retries failures, and isolates tenant processing.
+- Inbox worker that claims durable rows, performs tenant-aware rule execution, persists START/STOP consent, retries failures, and records handoff requests.
+- Private outbound reply queue with idempotency; no delivery adapter is connected yet.
 - Policy checks for opt-in, opt-out, approved templates, rate limits and quotas.
 - Monitoring, alerting, backups and incident response.
 
