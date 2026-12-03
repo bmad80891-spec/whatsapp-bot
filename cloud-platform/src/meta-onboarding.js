@@ -3,19 +3,24 @@ const { createClient } = require("@supabase/supabase-js");
 
 const GRAPH_API_BASE = "https://graph.facebook.com";
 
+function validateRegistrationPayload(body) {
+  const input = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+  if (typeof input.botId !== "string" || !/^[0-9a-f-]{36}$/i.test(input.botId)) return { error: "invalid_bot_id" };
+  if (typeof input.pin !== "string" || !/^\\d{6}$/.test(input.pin)) return { error: "invalid_registration_pin" };
+  return { value: { botId: input.botId, pin: input.pin } };
+}
+
 function validateSignupPayload(body) {
   const input = body && typeof body === "object" && !Array.isArray(body) ? body : {};
   const code = input.code;
   const botId = input.botId;
   const wabaId = input.wabaId;
   const phoneNumberId = input.phoneNumberId;
-  const pin = input.pin;
   if (typeof code !== "string" || code.length < 20 || code.length > 4096) return { error: "invalid_authorization_code" };
   if (typeof botId !== "string" || !/^[0-9a-f-]{36}$/i.test(botId)) return { error: "invalid_bot_id" };
   if (typeof wabaId !== "string" || !/^\d{5,32}$/.test(wabaId)) return { error: "invalid_waba_id" };
   if (typeof phoneNumberId !== "string" || !/^\d{5,32}$/.test(phoneNumberId)) return { error: "invalid_phone_number_id" };
-  if (typeof pin !== "string" || !/^\d{6}$/.test(pin)) return { error: "invalid_registration_pin" };
-  return { value: { code, botId, wabaId, phoneNumberId, pin } };
+  return { value: { code, botId, wabaId, phoneNumberId } };
 }
 
 async function graphRequest({ version, path, accessToken, fetchImpl, method = "GET", body }) {
@@ -103,7 +108,7 @@ function createMetaOnboardingRouter({
       return res.status(503).json({ error: "meta_onboarding_not_configured" });
     }
 
-    const { code, botId, wabaId, phoneNumberId, pin } = validated.value;
+    const { code, botId, wabaId, phoneNumberId } = validated.value;
     try {
       const { data: bot, error: botError } = await serverDb.from("bots")
         .select("id,owner_user_id").eq("id", botId).eq("owner_user_id", req.user.id).maybeSingle();
@@ -119,7 +124,6 @@ function createMetaOnboardingRouter({
         code, appId, appSecret, graphApiVersion, fetchImpl,
       });
 
-      // Verify both shared assets with the exchanged token before saving any credential.
       const [waba, phone] = await Promise.all([
         graphRequest({ version: graphApiVersion, path: wabaId + "?fields=id,name", accessToken, fetchImpl }),
         graphRequest({ version: graphApiVersion, path: phoneNumberId + "?fields=id,display_phone_number,verified_name", accessToken, fetchImpl }),
@@ -127,19 +131,6 @@ function createMetaOnboardingRouter({
       if (String(waba.id) !== wabaId || String(phone.id) !== phoneNumberId) {
         return res.status(422).json({ error: "meta_asset_verification_failed" });
       }
-
-      // Register the number and enable WhatsApp two-step verification. The PIN is never stored.
-      await graphRequest({
-        version: graphApiVersion, path: phoneNumberId + "/register",
-        accessToken, fetchImpl, method: "POST",
-        body: { messaging_product: "whatsapp", pin },
-      });
-
-      // Subscribe this app to the shared WABA so inbound message webhooks can arrive.
-      await graphRequest({
-        version: graphApiVersion, path: wabaId + "/subscribed_apps",
-        accessToken, fetchImpl, method: "POST",
-      });
 
       const encrypted = await tokenAdapter.encryptAccessToken(accessToken);
       const { error: saveError } = await serverDb.from("whatsapp_connections").upsert({
@@ -150,27 +141,77 @@ function createMetaOnboardingRouter({
         business_name: typeof phone.verified_name === "string" ? phone.verified_name.slice(0, 120) : (typeof waba.name === "string" ? waba.name.slice(0, 120) : null),
         access_token_ciphertext: encrypted.ciphertext,
         token_key_version: encrypted.keyVersion,
-        connection_status: "connected",
-        connected_at: new Date().toISOString(),
+        connection_status: "pending",
+        connected_at: null,
       }, { onConflict: "bot_id" });
       if (saveError) return res.status(503).json({ error: "connection_save_failed" });
 
       return res.status(200).json({
-        connected: true,
+        pendingRegistration: true,
         botId,
         displayPhoneNumber: typeof phone.display_phone_number === "string" ? phone.display_phone_number : null,
         businessName: typeof phone.verified_name === "string" ? phone.verified_name : null,
       });
     } catch (error) {
-      // Do not log authorization codes, tokens, provider payloads, or phone identifiers.
       const providerCode = Number.isInteger(error && error.providerCode) ? error.providerCode : undefined;
-      console.error("Meta WhatsApp onboarding failed", { code: error && error.message || "UNKNOWN", providerCode });
+      console.error("Meta WhatsApp asset exchange failed", { code: error && error.message || "UNKNOWN", providerCode });
       const known = new Set(["META_CODE_EXCHANGE_FAILED", "META_GRAPH_REQUEST_FAILED", "META_APP_NOT_CONFIGURED", "META_GRAPH_API_VERSION_INVALID"]);
       return res.status(502).json({ error: known.has(error.message) ? error.message.toLowerCase() : "meta_onboarding_failed" });
+    }
+  });
+
+  router.post("/register", async (req, res) => {
+    const validated = validateRegistrationPayload(req.body);
+    if (validated.error) return res.status(400).json({ error: validated.error });
+    if (!graphApiVersion || !tokenAdapter) return res.status(503).json({ error: "meta_onboarding_not_configured" });
+    const { botId, pin } = validated.value;
+    try {
+      const { data: bot, error: botError } = await serverDb.from("bots")
+        .select("id").eq("id", botId).eq("owner_user_id", req.user.id).maybeSingle();
+      if (botError) return res.status(503).json({ error: "bot_ownership_check_failed" });
+      if (!bot) return res.status(404).json({ error: "bot_not_found" });
+
+      const { data: connection, error: connectionError } = await serverDb.from("whatsapp_connections")
+        .select("waba_id,phone_number_id,access_token_ciphertext,token_key_version,connection_status,display_phone_number,business_name")
+        .eq("bot_id", botId).maybeSingle();
+      if (connectionError) return res.status(503).json({ error: "connection_lookup_failed" });
+      if (!connection) return res.status(404).json({ error: "pending_connection_not_found" });
+      if (connection.connection_status === "connected") {
+        return res.json({ connected: true, displayPhoneNumber: connection.display_phone_number || null, businessName: connection.business_name || null });
+      }
+
+      const accessToken = await tokenAdapter.resolveAccessToken({
+        ciphertext: connection.access_token_ciphertext,
+        keyVersion: connection.token_key_version,
+      });
+
+      await graphRequest({
+        version: graphApiVersion, path: connection.phone_number_id + "/register",
+        accessToken, fetchImpl, method: "POST",
+        body: { messaging_product: "whatsapp", pin },
+      });
+      await graphRequest({
+        version: graphApiVersion, path: connection.waba_id + "/subscribed_apps",
+        accessToken, fetchImpl, method: "POST",
+      });
+
+      const { error: updateError } = await serverDb.from("whatsapp_connections")
+        .update({ connection_status: "connected", connected_at: new Date().toISOString() })
+        .eq("bot_id", botId);
+      if (updateError) return res.status(503).json({ error: "connection_status_update_failed" });
+      return res.json({
+        connected: true,
+        displayPhoneNumber: connection.display_phone_number || null,
+        businessName: connection.business_name || null,
+      });
+    } catch (error) {
+      const providerCode = Number.isInteger(error && error.providerCode) ? error.providerCode : undefined;
+      console.error("Meta WhatsApp phone registration failed", { code: error && error.message || "UNKNOWN", providerCode });
+      return res.status(502).json({ error: "phone_registration_failed" });
     }
   });
 
   return router;
 }
 
-module.exports = { validateSignupPayload, exchangeEmbeddedSignupCode, createMetaOnboardingRouter };
+module.exports = { validateSignupPayload, validateRegistrationPayload, exchangeEmbeddedSignupCode, createMetaOnboardingRouter };
