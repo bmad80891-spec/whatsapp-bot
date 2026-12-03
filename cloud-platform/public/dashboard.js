@@ -34,7 +34,7 @@
   async function completeMetaSignup() {
     if (metaCompleting || !pendingMetaCode || !pendingMetaSession || !metaFlowBotId) return;
     const { waba_id: wabaId, phone_number_id: phoneNumberId } = pendingMetaSession;
-    if (!/^\\d{5,32}$/.test(String(wabaId || "")) || !/^\\d{5,32}$/.test(String(phoneNumberId || ""))) {
+    if (!/^\d{5,32}$/.test(String(wabaId || "")) || !/^\d{5,32}$/.test(String(phoneNumberId || ""))) {
       alert(t("error")); return;
     }
     $("metaPinPanel").classList.remove("hidden");
@@ -129,7 +129,7 @@
     e.preventDefault();
     if (metaCompleting || !pendingMetaCode || !pendingMetaSession || !metaFlowBotId) return;
     const pin = $("metaPin").value.trim();
-    if (!/^\\d{6}$/.test(pin)) { alert(t("pinLabel")); return; }
+    if (!/^\d{6}$/.test(pin)) { alert(t("pinLabel")); return; }
     metaCompleting = true;
     $("confirmMetaPin").disabled = true;
     try {
