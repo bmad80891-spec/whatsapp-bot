@@ -23,6 +23,8 @@ A separate product from SERA AI and TAJER. This branch starts the foundation for
 
 This is an engineering foundation, not a deployed service:
 - Added an official Cloud API webhook server scaffold with Meta signature verification.
+- Added inbound text/button/list-reply parsing and deterministic reply/handoff/consent planning with tests.
+- The webhook still acknowledges verified events only; persistent queueing, database-backed tenant/rule lookup, and outbound delivery are not enabled.
 - Added environment variable examples and a safe configuration guide.
 - No production database, queue, customer login, visual editor, Meta app review, domain, hosting, or live WhatsApp number has been connected yet.
 
