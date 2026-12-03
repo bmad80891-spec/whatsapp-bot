@@ -3,8 +3,8 @@
   let client, token, currentBot = null, language = "ar";
   let metaConfig = null, pendingMetaSession = null, pendingMetaCode = null, metaFlowBotId = null, metaCompleting = false;
   const words = {
-    ar:{logout:"تسجيل الخروج",eyebrow:"منصة بناء بوتات واتساب",headline:"أنشئ بوتك. اضبطه. وأدره من مكان واحد.",subhead:"لوحة تحكم بسيطة لإعداد الردود وإدارة البوتات المتصلة رسمياً بواتساب للأعمال.",welcome:"مرحباً بك",loginTitle:"الدخول إلى مساحة العمل",email:"البريد الإلكتروني",sendLink:"أرسل رابط الدخول",magicNote:"سنرسل رابط دخول آمن إلى بريدك الإلكتروني.",workspace:"مساحة العمل",yourBots:"بوتاتك",newBot:"+ بوت جديد",configure:"إعدادات البوت",close:"إغلاق",ruleType:"نوع الرد",trigger:"الكلمة أو السؤال (اختياري)",reply:"نص الرد",saveRule:"حفظ الرد",footer:"خدمة مستقلة · الربط الرسمي عبر Meta WhatsApp Cloud API",empty:"لا توجد بوتات بعد. أنشئ أول بوت للبدء.",draft:"مسودة",paused:"متوقف",active:"نشط",edit:"إدارة الردود",pause:"إيقاف",namePrompt:"اسم البوت؟",descPrompt:"وصف مختصر (اختياري):",saved:"تم حفظ الرد.",deleted:"تم حذف الرد.",delete:"حذف",ruleTypes:{welcome:"ترحيب",keyword:"كلمة مفتاحية",faq:"سؤال شائع",fallback:"رد احتياطي",handoff:"تحويل لموظف"},error:"تعذر إكمال الطلب. تحقق من الإعدادات وحاول مجدداً.",sent:"تحقق من بريدك لفتح رابط الدخول.",loginFirst:"أدخل بريدك الإلكتروني.",noRules:"لا توجد ردود مضافة بعد.",connectWhatsApp:"ربط واتساب",metaNotReady:"إعداد ربط Meta غير مكتمل بعد.",metaWorking:"جارٍ إكمال ربط واتساب...",connected:"تم ربط واتساب بنجاح."},
-    en:{logout:"Sign out",eyebrow:"WHATSAPP BOT BUILDER",headline:"Create your bot. Configure it. Run it from one place.",subhead:"A simple workspace to configure replies and manage bots connected through the official WhatsApp Business platform.",welcome:"WELCOME",loginTitle:"Sign in to your workspace",email:"Email address",sendLink:"Send sign-in link",magicNote:"We’ll email you a secure sign-in link.",workspace:"WORKSPACE",yourBots:"Your bots",newBot:"+ New bot",configure:"BOT SETTINGS",close:"Close",ruleType:"Reply type",trigger:"Keyword or question (optional)",reply:"Reply text",saveRule:"Save reply",footer:"Independent service · Official Meta WhatsApp Cloud API",empty:"No bots yet. Create your first bot to begin.",draft:"Draft",paused:"Paused",active:"Active",edit:"Manage replies",pause:"Pause",namePrompt:"Bot name?",descPrompt:"Short description (optional):",saved:"Reply saved.",deleted:"Reply deleted.",delete:"Delete",ruleTypes:{welcome:"Welcome",keyword:"Keyword",faq:"FAQ",fallback:"Fallback",handoff:"Human handoff"},error:"Request failed. Check setup and try again.",sent:"Check your email for the sign-in link.",loginFirst:"Enter your email address.",noRules:"No replies added yet.",connectWhatsApp:"Connect WhatsApp",metaNotReady:"Meta onboarding is not configured yet.",metaWorking:"Completing WhatsApp connection...",connected:"WhatsApp connected successfully."}
+    ar:{logout:"تسجيل الخروج",eyebrow:"منصة بناء بوتات واتساب",headline:"أنشئ بوتك. اضبطه. وأدره من مكان واحد.",subhead:"لوحة تحكم بسيطة لإعداد الردود وإدارة البوتات المتصلة رسمياً بواتساب للأعمال.",welcome:"مرحباً بك",loginTitle:"الدخول إلى مساحة العمل",email:"البريد الإلكتروني",sendLink:"أرسل رابط الدخول",magicNote:"سنرسل رابط دخول آمن إلى بريدك الإلكتروني.",workspace:"مساحة العمل",yourBots:"بوتاتك",newBot:"+ بوت جديد",configure:"إعدادات البوت",close:"إغلاق",ruleType:"نوع الرد",trigger:"الكلمة أو السؤال (اختياري)",reply:"نص الرد",saveRule:"حفظ الرد",footer:"خدمة مستقلة · الربط الرسمي عبر Meta WhatsApp Cloud API",empty:"لا توجد بوتات بعد. أنشئ أول بوت للبدء.",draft:"مسودة",paused:"متوقف",active:"نشط",edit:"إدارة الردود",pause:"إيقاف",namePrompt:"اسم البوت؟",descPrompt:"وصف مختصر (اختياري):",saved:"تم حفظ الرد.",deleted:"تم حذف الرد.",delete:"حذف",ruleTypes:{welcome:"ترحيب",keyword:"كلمة مفتاحية",faq:"سؤال شائع",fallback:"رد احتياطي",handoff:"تحويل لموظف"},error:"تعذر إكمال الطلب. تحقق من الإعدادات وحاول مجدداً.",sent:"تحقق من بريدك لفتح رابط الدخول.",loginFirst:"أدخل بريدك الإلكتروني.",noRules:"لا توجد ردود مضافة بعد.",connectWhatsApp:"ربط واتساب",metaNotReady:"إعداد ربط Meta غير مكتمل بعد.",metaWorking:"جارٍ إكمال ربط واتساب...",connected:"تم ربط واتساب بنجاح.",phoneSecurity:"حماية الرقم",pinTitle:"تفعيل التحقق بخطوتين",pinNote:"اختر رمزاً من 6 أرقام لتأمين رقم واتساب. سيُرسل إلى Meta لإتمام التسجيل ولن نخزنه في المنصة.",pinLabel:"رمز التحقق المكوّن من 6 أرقام",confirmConnect:"تأكيد وربط الرقم",cancel:"إلغاء"},
+    en:{logout:"Sign out",eyebrow:"WHATSAPP BOT BUILDER",headline:"Create your bot. Configure it. Run it from one place.",subhead:"A simple workspace to configure replies and manage bots connected through the official WhatsApp Business platform.",welcome:"WELCOME",loginTitle:"Sign in to your workspace",email:"Email address",sendLink:"Send sign-in link",magicNote:"We’ll email you a secure sign-in link.",workspace:"WORKSPACE",yourBots:"Your bots",newBot:"+ New bot",configure:"BOT SETTINGS",close:"Close",ruleType:"Reply type",trigger:"Keyword or question (optional)",reply:"Reply text",saveRule:"Save reply",footer:"Independent service · Official Meta WhatsApp Cloud API",empty:"No bots yet. Create your first bot to begin.",draft:"Draft",paused:"Paused",active:"Active",edit:"Manage replies",pause:"Pause",namePrompt:"Bot name?",descPrompt:"Short description (optional):",saved:"Reply saved.",deleted:"Reply deleted.",delete:"Delete",ruleTypes:{welcome:"Welcome",keyword:"Keyword",faq:"FAQ",fallback:"Fallback",handoff:"Human handoff"},error:"Request failed. Check setup and try again.",sent:"Check your email for the sign-in link.",loginFirst:"Enter your email address.",noRules:"No replies added yet.",connectWhatsApp:"Connect WhatsApp",metaNotReady:"Meta onboarding is not configured yet.",metaWorking:"Completing WhatsApp connection...",connected:"WhatsApp connected successfully.",phoneSecurity:"PHONE SECURITY",pinTitle:"Enable two-step verification",pinNote:"Choose a 6-digit PIN to secure this WhatsApp number. It is sent to Meta to complete registration and is never stored by this platform.",pinLabel:"6-digit verification PIN",confirmConnect:"Confirm and connect",cancel:"Cancel"}
   };
   const t = (key) => words[language][key] || key;
   function setLanguage(next) { language = next; document.documentElement.lang = next; document.documentElement.dir = next === "ar" ? "rtl" : "ltr"; document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n)); $("langBtn").textContent = next === "ar" ? "English" : "العربية"; if (client) loadBots(); }
@@ -34,22 +34,13 @@
   async function completeMetaSignup() {
     if (metaCompleting || !pendingMetaCode || !pendingMetaSession || !metaFlowBotId) return;
     const { waba_id: wabaId, phone_number_id: phoneNumberId } = pendingMetaSession;
-    if (!/^\d{5,32}$/.test(String(wabaId || "")) || !/^\d{5,32}$/.test(String(phoneNumberId || ""))) return;
-    metaCompleting = true;
-    try {
-      $("authMessage").textContent = t("metaWorking");
-      const result = await api("/meta/exchange", {
-        method: "POST",
-        body: JSON.stringify({ code: pendingMetaCode, botId: metaFlowBotId, wabaId: String(wabaId), phoneNumberId: String(phoneNumberId) })
-      });
-      alert(t("connected") + (result.displayPhoneNumber ? " " + result.displayPhoneNumber : ""));
-      pendingMetaCode = null; pendingMetaSession = null; metaFlowBotId = null;
-      await loadBots();
-    } catch (error) {
-      alert(t("error"));
-    } finally {
-      metaCompleting = false;
+    if (!/^\\d{5,32}$/.test(String(wabaId || "")) || !/^\\d{5,32}$/.test(String(phoneNumberId || ""))) {
+      alert(t("error")); return;
     }
+    $("metaPinPanel").classList.remove("hidden");
+    $("metaPin").value = "";
+    $("metaPin").focus();
+    $("metaPinPanel").scrollIntoView({ behavior: "smooth", block: "center" });
   }
   window.addEventListener("message", event => {
     let host = "";
@@ -134,6 +125,37 @@
     }catch{$("rulesList").textContent=t("error");}
   }
   $("ruleForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentBot)return;try{await api("/bots/"+encodeURIComponent(currentBot.id)+"/rules",{method:"POST",body:JSON.stringify({rule_type:$("ruleType").value,trigger_text:$("trigger").value,response_text:$("reply").value,priority:100,enabled:true})});$("trigger").value="";$("reply").value="";await loadRules();}catch{alert(t("error"));}});
+  $("metaPinForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (metaCompleting || !pendingMetaCode || !pendingMetaSession || !metaFlowBotId) return;
+    const pin = $("metaPin").value.trim();
+    if (!/^\\d{6}$/.test(pin)) { alert(t("pinLabel")); return; }
+    metaCompleting = true;
+    $("confirmMetaPin").disabled = true;
+    try {
+      const { waba_id: wabaId, phone_number_id: phoneNumberId } = pendingMetaSession;
+      const result = await api("/meta/exchange", {
+        method: "POST",
+        body: JSON.stringify({ code: pendingMetaCode, botId: metaFlowBotId, wabaId: String(wabaId), phoneNumberId: String(phoneNumberId), pin })
+      });
+      alert(t("connected") + (result.displayPhoneNumber ? " " + result.displayPhoneNumber : ""));
+      pendingMetaCode = null; pendingMetaSession = null; metaFlowBotId = null;
+      $("metaPinPanel").classList.add("hidden");
+      $("metaPin").value = "";
+      await loadBots();
+    } catch {
+      alert(t("error"));
+      $("metaPin").value = "";
+    } finally {
+      metaCompleting = false;
+      $("confirmMetaPin").disabled = false;
+    }
+  });
+  $("cancelMetaPin").addEventListener("click", () => {
+    pendingMetaCode = null; pendingMetaSession = null; metaFlowBotId = null;
+    $("metaPin").value = "";
+    $("metaPinPanel").classList.add("hidden");
+  });
   $("closeEditor").addEventListener("click",()=>{$("editor").classList.add("hidden");currentBot=null;});
   setLanguage("ar"); init();
 })();
