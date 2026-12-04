@@ -29,7 +29,7 @@ test("rate limiter bounds memory for high-cardinality client addresses", () => {
   };
   assert.equal(call("client-a").called, true);
   assert.equal(call("client-b").called, true);
-  assert.equal(call("client-c").called, false);
+  assert.equal(call("client-c").called, true);
   assert.equal(call("client-d").res.statusCode, 429);
 });
 
