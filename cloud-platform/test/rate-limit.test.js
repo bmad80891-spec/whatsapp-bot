@@ -19,3 +19,21 @@ test("rate limiter tracks clients independently", () => {
   let called = false; limit({ ip: "a" }, response(), () => { called = true; }); assert.equal(called, true);
   called = false; limit({ ip: "b" }, response(), () => { called = true; }); assert.equal(called, true);
 });
+
+test("rate limiter bounds memory for high-cardinality client addresses", () => {
+  const limit = createRateLimiter({ max: 2, maxKeys: 2, windowMs: 10000, now: () => 1000 });
+  const call = (ip) => {
+    const res = response(); let called = false;
+    limit({ ip }, res, () => { called = true; });
+    return { res, called };
+  };
+  assert.equal(call("client-a").called, true);
+  assert.equal(call("client-b").called, true);
+  assert.equal(call("client-c").called, false);
+  assert.equal(call("client-d").res.statusCode, 429);
+});
+
+test("rate limiter rejects unsafe configuration", () => {
+  assert.throws(() => createRateLimiter({ max: 0 }), /max/);
+  assert.throws(() => createRateLimiter({ maxKeys: 1 }), /maxKeys/);
+});
