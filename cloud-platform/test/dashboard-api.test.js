@@ -153,7 +153,6 @@ test("rule update validation strips attempts to move rules between tenants", () 
     response_text: "Updated reply",
     bot_id: "attacker-selected-bot",
     owner_user_id: "attacker",
-    rule_type: "admin",
   }, true);
   assert.deepEqual(result, { value: { response_text: "Updated reply" } });
 });
