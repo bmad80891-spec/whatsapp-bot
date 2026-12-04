@@ -1,0 +1,27 @@
+name: Cloud WhatsApp Platform Checks
+
+on:
+  push:
+    branches: [platform/cloud-bot-builder]
+    paths:
+      - "cloud-platform/**"
+      - ".github/workflows/cloud-platform-checks.yml"
+  pull_request:
+    paths:
+      - "cloud-platform/**"
+      - ".github/workflows/cloud-platform-checks.yml"
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud-platform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-package-lock
+      - run: npm run check
+      - run: node --test
