@@ -99,3 +99,61 @@ test("dashboard API rejects invalid bearer sessions", async (t) => {
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "invalid_session" });
 });
+
+
+test("rule creation binds the rule to the URL bot and keeps the caller JWT on the database client", async (t) => {
+  const express = require("express");
+  const { createDashboardRouter } = require("../src/dashboard-api");
+  const user = { id: "22222222-2222-4222-8222-222222222222", email: "member@example.com" };
+  let inserted;
+  let clientOptions;
+  const fakeClient = {
+    auth: { getUser: async (token) => token === "valid-session"
+      ? { data: { user }, error: null }
+      : { data: { user: null }, error: new Error("invalid") } },
+    from(table) {
+      assert.equal(table, "bot_rules");
+      return {
+        insert(value) { inserted = value; return this; },
+        select() { return this; },
+        single: async () => ({ data: { id: "rule-1", ...inserted }, error: null }),
+      };
+    },
+  };
+  const app = express();
+  app.use(express.json());
+  app.use("/api", createDashboardRouter({
+    supabaseUrl: "https://example.supabase.co",
+    supabaseAnonKey: "public-test-key",
+    createClientImpl: (_url, _key, options) => { clientOptions = options; return fakeClient; },
+  }));
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const address = server.address();
+  const response = await fetch(`http://127.0.0.1:${address.port}/api/bots/33333333-3333-4333-8333-333333333333/rules`, {
+    method: "POST",
+    headers: { authorization: "Bearer valid-session", "content-type": "application/json" },
+    body: JSON.stringify({
+      rule_type: "keyword",
+      trigger_text: "hello",
+      response_text: "Welcome",
+      bot_id: "99999999-9999-4999-8999-999999999999",
+      owner_user_id: "99999999-9999-4999-8999-999999999999",
+    }),
+  });
+  assert.equal(response.status, 201);
+  assert.equal(inserted.bot_id, "33333333-3333-4333-8333-333333333333");
+  assert.equal(inserted.rule_type, "keyword");
+  assert.equal(Object.hasOwn(inserted, "owner_user_id"), false);
+  assert.equal(clientOptions.global.headers.Authorization, "Bearer valid-session");
+});
+
+test("rule update validation strips attempts to move rules between tenants", () => {
+  const result = validateRulePayload({
+    response_text: "Updated reply",
+    bot_id: "attacker-selected-bot",
+    owner_user_id: "attacker",
+    rule_type: "admin",
+  }, true);
+  assert.deepEqual(result, { value: { response_text: "Updated reply" } });
+});
