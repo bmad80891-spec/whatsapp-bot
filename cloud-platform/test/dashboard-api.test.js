@@ -22,3 +22,80 @@ test("validates IANA timezones before storing bot settings", () => {
   assert.equal(isValidTimezone("Not/A_Real_Zone"), false);
   assert.equal(validateBotPayload({ name: "Shop", timezone: "Mars/Olympus" }).error, "invalid_timezone");
 });
+
+
+test("dashboard API rejects requests without a bearer session", async (t) => {
+  const express = require("express");
+  const { createDashboardRouter } = require("../src/dashboard-api");
+  const app = express();
+  app.use(express.json());
+  app.use("/api", createDashboardRouter({
+    supabaseUrl: "https://example.supabase.co",
+    supabaseAnonKey: "public-test-key",
+    createClientImpl: () => ({ auth: { getUser: async () => ({ data: { user: null }, error: new Error("invalid") }) } }),
+  }));
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const address = server.address();
+  const response = await fetch(`http://127.0.0.1:${address.port}/api/bots`);
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "authentication_required" });
+});
+
+test("bot creation derives tenant ownership from the verified session, not request data", async (t) => {
+  const express = require("express");
+  const { createDashboardRouter } = require("../src/dashboard-api");
+  const verifiedUser = { id: "11111111-1111-4111-8111-111111111111", email: "owner@example.com", email_confirmed_at: "2026-01-01T00:00:00Z" };
+  let inserted;
+  const fakeClient = {
+    auth: { getUser: async (token) => token === "valid-session"
+      ? { data: { user: verifiedUser }, error: null }
+      : { data: { user: null }, error: new Error("invalid") } },
+    from(table) {
+      assert.equal(table, "bots");
+      return {
+        insert(value) { inserted = value; return this; },
+        select() { return this; },
+        single: async () => ({ data: { id: "bot-1", ...inserted }, error: null }),
+      };
+    },
+  };
+  const app = express();
+  app.use(express.json());
+  app.use("/api", createDashboardRouter({
+    supabaseUrl: "https://example.supabase.co",
+    supabaseAnonKey: "public-test-key",
+    createClientImpl: () => fakeClient,
+  }));
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const address = server.address();
+  const response = await fetch(`http://127.0.0.1:${address.port}/api/bots`, {
+    method: "POST",
+    headers: { authorization: "Bearer valid-session", "content-type": "application/json" },
+    body: JSON.stringify({ name: "Tenant Bot", owner_user_id: "99999999-9999-4999-8999-999999999999", status: "active" }),
+  });
+  assert.equal(response.status, 201);
+  assert.equal(inserted.owner_user_id, verifiedUser.id);
+  assert.equal(inserted.status, "draft");
+  assert.equal(inserted.name, "Tenant Bot");
+  assert.equal(Object.hasOwn(inserted, "status"), true);
+  assert.notEqual(inserted.owner_user_id, "99999999-9999-4999-8999-999999999999");
+});
+
+test("dashboard API rejects invalid bearer sessions", async (t) => {
+  const express = require("express");
+  const { createDashboardRouter } = require("../src/dashboard-api");
+  const app = express();
+  app.use("/api", createDashboardRouter({
+    supabaseUrl: "https://example.supabase.co",
+    supabaseAnonKey: "public-test-key",
+    createClientImpl: () => ({ auth: { getUser: async () => ({ data: { user: null }, error: new Error("invalid") }) } }),
+  }));
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const address = server.address();
+  const response = await fetch(`http://127.0.0.1:${address.port}/api/bots`, { headers: { authorization: "Bearer invalid-session" } });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "invalid_session" });
+});
